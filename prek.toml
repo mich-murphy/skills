@@ -1,0 +1,15 @@
+minimum_prek_version = "0.5.11"
+default_install_hook_types = ["pre-commit"]
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "end-of-file-fixer", priority = 0 },
+  { id = "mixed-line-ending", args = ["--fix=lf"], priority = 0 },
+  { id = "trailing-whitespace", priority = 0 },
+  { id = "check-added-large-files", priority = 10 },
+  { id = "check-case-conflict", priority = 10 },
+  { id = "check-merge-conflict", priority = 10 },
+  { id = "check-yaml", priority = 10 },
+  { id = "detect-private-key", priority = 10 },
+]
