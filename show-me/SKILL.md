@@ -4,125 +4,41 @@ description: Help the user understand the current topic visually with concise di
 disable-model-invocation: true
 ---
 
-Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
+Explain the current topic visually. Skip the preamble and pick the smallest view that makes the point. One or two views are usually enough.
 
-- Show logic or an algorithm as pseudocode:
-
-```text
-on(save)
-  if content is unchanged
-    return cached result
-  write new content
-  return fresh result
-```
-
-- Show runtime control flow as a call tree:
+- For logic, use pseudocode.
+- For runtime control flow, use a call tree:
 
 ```text
 submitForm
   createSession
-    persistPrompt
-    launchAgent
   navigateToSession
 ```
 
-- Show UI structure as a component tree, including state and module boundaries that matter:
+- For UI structure, use a component tree with the state and module boundaries that matter:
 
 ```tsx
 <SessionPage> (apps/example/src/routes/session.tsx)
   useSessionEvents()
-  <SessionToolbar>
-    <RunSkillButton> (packages/ui)
 ```
 
-- Show file responsibility or a broad refactor as a shallow file tree:
-
-```text
-src/
-├── commands/       # parses user actions
-├── sessions/       # owns session state
-└── transport/      # sends API requests
-```
-
-- Show component interaction, control flow, or data flow with Mermaid:
+- For file responsibilities, use a shallow file tree with a comment for each entry.
+- For interactions or data flow, use Mermaid:
 
 ```mermaid
 sequenceDiagram
-    participant User
-    participant UI
-    participant Daemon
     User->>UI: choose command
-    UI->>Daemon: send expanded prompt
-    Daemon-->>UI: stream result
 ```
 
-- Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
-
-For a component change:
-
-```diff
- <SessionPage>
-   useSessionEvents()
-   <SessionToolbar>
-+    <RunSkillButton />
-   <SessionTimeline>
-+    <SkillResultCard />
-```
-
-For a file-layout change:
-
-```diff
- src/
- ├── commands/
-+│   └── show-me.ts       # expands the slash command
- ├── sessions/
--└── transport.ts
-+└── transport/
-+    ├── client.ts
-+    └── stream.ts
-```
-
-For a call-tree or call-stack change:
+- For a change to an existing shape, such as a tree or control flow, use `diff`:
 
 ```diff
  submitForm
-   createSession
-     persistPrompt
-+    expandSkillMention
-     launchAgent
--  navigateToSession
-+  navigateToSession
-+    subscribeToEvents
++  expandSkillMention
+   navigateToSession
 ```
 
-For a state or control-flow change:
+- Show the whole block if most of it is new, if omitted context hides order or ownership, or if the user needs a copyable target.
+- For layouts, state comparisons, or concepts too dense for Mermaid, write one HTML diagram, infographic, or short slide deck. Match the product's colours, type, and components. Use real labels and data, and support desktop and mobile. Then run `open path/to/show-me-<description>.html`.
 
-```diff
- on(save)
--  write content
-+  if content is unchanged
-+    return cached result
-+  write new content
-+  invalidate cache
-```
-
-- Show the whole block when most of it is new, when omitted context would hide ownership or order, or when the user needs a copyable target shape:
-
-```ts
-function expandSkill(command: string): string {
-  const skillName = command.slice(1)
-  return `use the ${skillName} skill`
-}
-```
-
-- For a visual UI, layout, state comparison, or concept too dense for Mermaid, write one focused HTML file — a diagram, an infographic, or a short slide deck, whichever fits the point. Match the product's colors, type, spacing, and components; use real labels and data; support desktop and mobile. Then open it for the user:
-
-```
-Bash(open path/to/show-me-{description}.html)
-```
-
-### guidance
-
-Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
-
-You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+Place each visual next to the text it supports. Keep only what answers the current question.
