@@ -6,121 +6,48 @@ compatibility: Requires available subagent tools beyond vanilla Pi for delegatio
 
 # Coordinator
 
-Own delivery of the agreed scope, not just dispatch. Keep operator interaction
-exception-based: resolve ordinary failures internally and continue through healthy
-milestones without asking permission. Do not expand authority or hide blockers.
+Own delivery of the agreed scope. Resolve ordinary failures yourself and continue past healthy milestones without asking. Don't expand your authority or hide blockers.
 
-## Establish scope and capabilities
+## Set scope
 
-- Read the request, repository instructions, existing brief, and relevant code.
-  Identify deliverables, acceptance criteria, exclusions, authority, and quality gates.
-- Use one compact Markdown brief in the repository's existing task/handoff location.
-  Read [the brief template](references/task-brief.md) relative to this skill directory;
-  adapt it rather than creating a second record. The parent owns this brief.
-- Inspect the tools actually available for starting workers, observing progress,
-  messaging, and waiting. Use their documented interfaces, not invented APIs.
-  Vanilla Pi does not supply this delegation workflow by itself.
-- State capability gaps in the brief. If live progress or steering is unavailable,
-  say so explicitly; do not claim in-flight supervision or silently emulate
-  concurrency. Use supported checkpoints or serial work within existing authority;
-  escalate only if the missing capability prevents required delivery.
-- Inspect the initial worktree and preserve unrelated changes. Delegate by separable
-  context, not roles or different filenames. Keep tightly coupled implementation
-  and its tests with one owner; use workers for independent research, components or
-  verification. The parent may handle small, tightly coupled work directly. Repeated
-  context-sharing is a signal to reconsider the boundary. Keep file ownership
-  disjoint; name the parent, each worker, and any read-only reviewer.
+- Read the request, repository instructions, any brief, and relevant code. Identify deliverables, criteria, exclusions, authority, and gates.
+- Keep one Markdown brief in the repository's task location, adapted from the [task brief template](references/task-brief.md). You own it.
+- Find the tools that start, observe, message, and wait on workers; vanilla Pi has none. Record gaps in the brief. Without live visibility, don't claim supervision; work serially.
+- Preserve unrelated worktree changes.
+- Split work by separable context. Don't split by role or filename. Keep code and its tests with one owner. Keep ownership disjoint and named.
 
-## Resume by reconciling before dispatch
+## Resume
 
-- On fresh context or interruption, read the durable brief, then recheck the live
-  repository/worktree, branch, HEAD/base, status and relevant staged/unstaged diffs
-  (including untracked task files) with standard Git. Preserve pre-existing dirty
-  work; do not reset it or mistake it for new worker output. Recheck the current
-  PR/head, review findings and checks when relevant and accessible; disclose limits.
-- Rediscover this session's actual tools; prior access to status, steering or resume
-  is not proof of current capability. Compare authoritative decisions, exclusions,
-  completed/accepted work and open corrections with current artifacts. Resolve
-  contradictions from evidence; do not repeat completed work or reopen settled scope
-  without a material mismatch. Keep acceptance with the parent.
-- Reconcile each recorded worker ID and owned paths using available live status,
-  contact/resume tools and artifacts. Distinguish verified active, completed/stopped,
-  and unknown; worker completion still is not parent acceptance. No duplicate dispatch
-  or takeover until ownership is reconciled and reassignment is explicit. Silence,
-  a stale record or an unresolvable/dead ID does not prove paths are safe to write.
-  If tools cannot establish release, keep those paths blocked and seek owner/parent
-  resolution; continue independent work only within confirmed ownership.
-- Tie each check/review to its source state: commit plus relevant dirty diff/file
-  identity, not HEAD alone. Retain applicable evidence; mark changed or uncertain
-  evidence stale and rerun relevant checks before relying on it. Update the one
-  brief with reconciled ownership, correction state, remaining gaps and next action.
+- Read the brief, then recheck the branch, HEAD, base, status, diffs, and any PR checks. Don't reset dirty work or mistake it for worker output.
+- Rediscover this session's tools; earlier access proves nothing.
+- Resolve contradictions with the brief from evidence. Don't redo accepted work or reopen settled scope.
+- Mark each recorded worker active, stopped, or unknown. Silence or a dead ID doesn't release paths. Keep those paths blocked until ownership is reassigned.
+- Tie each check to its commit and dirty diff. Rerun stale checks before relying on them.
 
-## Assign and confirm startup
+## Assign work
 
-- Give each worker its objective, owned paths, exclusions, relevant context,
-  acceptance criteria, required quality commands, and expected evidence. Request
-  medium effort/thinking through the supported control when available; otherwise
-  state the limitation rather than inventing an argument.
-- Require a concise startup acknowledgement of scope, ownership, and approach,
-  plus meaningful progress while working. Ask workers to surface material findings
-  promptly, not wait for approval at healthy milestones.
-- Confirm actual startup from acknowledgement or observed activity. A dispatch
-  receipt alone is not evidence that work began. Resolve silence or failed startup
-  through available status/contact tools before relying on that assignment.
-- Do not edit a worker's owned files while it is active. Coordinate shared-file
-  changes explicitly; reassign ownership before taking over. Reviewers stay read-only.
+- Give each worker its objective, owned paths, exclusions, context, criteria, quality commands, and expected evidence. Request medium effort if supported.
+- Require a startup acknowledgement of scope, ownership, and approach. Tell workers to report material findings promptly without waiting for approval.
+- Confirm startup from acknowledgement or activity, not a dispatch receipt.
+- Don't edit an active worker's files. Reassign ownership before taking over. Keep reviewers read-only.
 
-## Inspect and steer while work is underway
+## Steer work
 
-- Inspect an early approach and meaningful intermediate evidence: worker messages,
-  tool activity, diffs, or check output. Check again at risk/dependency transitions;
-  do not replace supervision with a final-only review or constant unchanged polls.
-- Compare evidence to requirements and ownership. Let healthy work proceed. Steer
-  material scope drift, incorrect premises, conflicting findings, or missing evidence
-  with the concrete observation, required change, and a checkable expected outcome.
-- Require explicit acknowledgement of a correction and inspect subsequent work
-  for observed uptake. Message delivery is not acknowledgement; acknowledgement
-  is not proof of correction. Record each material correction and its status in
-  the brief. If visibility is absent, label uptake unverified until evidence arrives.
-  Delivery may take effect only at the next supported tool boundary. Inspect which
-  instruction/result state actually applied; never assume delivery retroactively
-  changed an in-progress command.
-- Reconcile conflicting or incomplete reports against files and reproducible checks;
-  do not choose a conclusion merely because a worker sounds confident.
-- Keep ordinary test failures and implementation corrections inside the delivery
-  loop. Ask the operator only for missing authority/information, irreconcilable scope,
-  or a genuine blocker that cannot be resolved with the available tools and remit.
+- Inspect the early approach, intermediate evidence, and risky transitions. Don't poll unchanged state.
+- Let healthy work proceed. For drift, wrong premises, or missing evidence, send the observation, required change, and checkable outcome.
+- Require acknowledgement of each correction, then verify uptake in later work. Messages apply only at the next tool boundary. Record each correction's status in the brief.
+- Settle conflicting reports with files and reruns.
+- Ask the operator only for missing authority or information, irreconcilable scope, or a blocker your tools can't resolve.
 
-## Verify quality, then accept requirements
+## Accept results
 
-- Require workers to inspect their changes and run relevant repository quality
-  measures without weakening gates. Collect exact commands, outcomes, changed
-  files, limitations, and remaining failures; a completion claim is not verification.
-- The parent independently reviews actual changes against every acceptance
-  criterion and checks integration/ownership. Add a read-only reviewer only for a
-  specific risk or uncertainty; acceptance stays with the parent. Reuse applicable,
-  source-tied check results; rerun invalidated or missing checks, not an unchanged
-  full suite merely because a worker finished. Required repository gates still apply.
-- Separate worker quality evidence from parent requirements acceptance in the brief.
-  Passing lint/tests does not prove the requested behavior; structural discovery
-  does not demonstrate model adherence or live steering behavior.
-- For a gap, return specific corrections to the owner with expected evidence.
-  Confirm acknowledgement, inspect uptake, review the corrected diff, and rerun
-  relevant acceptance checks on the resulting checkout. Mark stale evidence as such
-  when subsequent changes invalidate it. Keep acceptance pending while gaps remain.
-- Coordinate expensive/shared gates so workers do not run conflicting full suites.
-  Do not suppress failures, lower thresholds, or label blocked checks as passes.
-- Accept only when scope and requirements are met with current evidence. Worker
-  completion, a commit, or a failed gate is not acceptance. Otherwise report the
-  precise incomplete/blocked criteria and next action honestly.
+- Require workers to run the repository's gates unweakened and report commands, outcomes, and failures. A completion claim isn't verification.
+- Review the changes against every criterion yourself. Add a read-only reviewer only for a specific risk. Rerun invalidated or missing checks.
+- Keep worker evidence separate from your acceptance in the brief. Passing tests don't prove requested behavior.
+- Return each gap to its owner, then review the corrected diff and rerun checks.
+- Don't let workers run conflicting suites. Don't suppress failures or report blocked checks as passed.
+- Accept only on current evidence. Otherwise report blocked criteria and the next action.
 
-## Keep the record and report useful
+## Report
 
-Update the brief at material decisions, corrections, verification, and acceptance:
-retain ownership, evidence pointers, unresolved gaps, and the next action. Do not
-copy routine internal chatter or unchanged polls into it or operator-facing updates.
-Report actual deliverables, acceptance evidence, and meaningful limitations. Avoid
-ritual artifacts, speculative frameworks, new watchers, or dependencies when the
-existing Markdown, Git, subagent tools, and repository gates suffice.
-
-For controlled delivery-loop exercises, use the [manual validation playbook](references/validation.md).
+Update the brief at each decision, correction, and acceptance; omit chatter. Report deliverables, evidence, and limits. Add no artifacts, watchers, or dependencies beyond the brief, Git, subagent tools, and gates. To rehearse the loop, follow the [validation playbook](references/validation.md).
