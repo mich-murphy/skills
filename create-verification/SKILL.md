@@ -1,6 +1,6 @@
 ---
 name: create-verification
-description: Generate a project-local verification skill that drives your app the way a user does, in any language, framework, or platform. Use when asked to make a control skill for a repository, or when a project has no scripted way to prove UI, command-line, or service behavior.
+description: Generate a project-local verification skill that drives your app the way a user does, in any language, framework, or platform. Use when asked to make a control skill for a repository, or when a project has no scripted way to prove UI, command-line, or service behaviour.
 disable-model-invocation: true
 ---
 

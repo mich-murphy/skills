@@ -43,7 +43,7 @@ Own delivery of the agreed scope. Resolve ordinary failures yourself and continu
 
 - Require workers to run the repository's gates unweakened and report commands, outcomes, and failures. A completion claim isn't verification.
 - Review the changes against every criterion yourself. Add a read-only reviewer only for a specific risk. Rerun invalidated or missing checks.
-- Keep worker evidence separate from your acceptance in the brief. Passing tests don't prove requested behavior.
+- Keep worker evidence separate from your acceptance in the brief. Passing tests don't prove requested behaviour.
 - Return each gap to its owner, then review the corrected diff and rerun checks.
 - Don't let workers run conflicting suites. Don't suppress failures or report blocked checks as passed.
 - Accept only on current evidence. Otherwise report blocked criteria and the next action.

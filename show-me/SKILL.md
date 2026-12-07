@@ -39,6 +39,6 @@ sequenceDiagram
 ```
 
 - Show the whole block if most of it is new, if omitted context hides order or ownership, or if the user needs a copyable target.
-- For layouts, state comparisons, or concepts too dense for Mermaid, write one HTML diagram, infographic, or short slide deck. Match the product's colors, type, and components. Use real labels and data, and support desktop and mobile. Then run `open path/to/show-me-<description>.html`.
+- For layouts, state comparisons, or concepts too dense for Mermaid, write one HTML diagram, infographic, or short slide deck. Match the product's colours, type, and components. Use real labels and data, and support desktop and mobile. Then run `open path/to/show-me-<description>.html`.
 
 Place each visual next to the text it supports. Keep only what answers the current question.
