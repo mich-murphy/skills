@@ -13,3 +13,9 @@ hooks = [
   { id = "check-yaml", priority = 10 },
   { id = "detect-private-key", priority = 10 },
 ]
+
+[[repos]]
+repo = "local"
+hooks = [
+  { id = "vale", name = "vale (Google style)", language = "system", types = ["markdown"], priority = 20, entry = '''sh -c 'out=$(nix shell --impure --expr "(import (builtins.getFlake \"nixpkgs\") {}).vale.withStyles (s: [ s.google ])" --command vale --output=line "$@"); rc=$?; [ -n "$out" ] && printf "%s\n" "$out"; [ "$rc" -eq 0 ] && [ -z "$out" ]' vale''' },
+]
