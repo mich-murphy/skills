@@ -10,6 +10,7 @@ hooks = [
   { id = "check-added-large-files", priority = 10 },
   { id = "check-case-conflict", priority = 10 },
   { id = "check-merge-conflict", priority = 10 },
+  { id = "check-toml", priority = 10 },
   { id = "check-yaml", priority = 10 },
   { id = "detect-private-key", priority = 10 },
 ]
@@ -17,5 +18,8 @@ hooks = [
 [[repos]]
 repo = "local"
 hooks = [
-  { id = "vale", name = "vale (Google style)", language = "system", types = ["markdown"], priority = 20, entry = 'nix shell --impure --expr "(import (builtins.getFlake \"nixpkgs\") {}).vale.withStyles (s: [ s.google ])" --command vale' },
+  { id = "no-markdown-html-comments", name = "no HTML comments in Markdown (delete the comment; do not suppress Vale inline)", language = "pygrep", types = ["markdown"], priority = 10, entry = '<!--' },
+  { id = "no-unlinked-todo", name = "no TODO/FIXME/XXX without an issue link (add #123 or https://..., or delete)", language = "pygrep", types = ["text"], priority = 10, entry = '\b(?:[T]ODO|[F]IXME|[X]XX)\b(?![^\n]*(?:https?://|#[0-9]+))' },
+  { id = "no-config-comments", name = "no '#' comments in config without an upstream URL or SHA-pin version tag (delete or link https://...)", language = "pygrep", types_or = ["toml", "ini", "yaml"], priority = 10, entry = '^(?!\s*(?:-\s+)?uses:\s+\S+@[0-9a-f]{40}\s+#\s+v[0-9]+(?:\.[0-9]+)*\s*$)(?:.*?\s|^)#(?![^\n]*https?://)' },
+  { id = "vale", name = "vale: fix the flagged text to match the Google developer documentation style (CI enforces this)", language = "system", types = ["markdown"], priority = 20, entry = 'nix run .#vale --' },
 ]
