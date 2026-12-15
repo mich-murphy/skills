@@ -282,6 +282,10 @@ def check(name, source, group):
     env = dict(trace=trace, tracer=tracer, provider=provider)
     exec('from __future__ import annotations\n' + source, env)
     fn = env[name]
+    if name in ('support', 'search', 'handoff', 'fulfill', 'quote', 'checkout'):
+        sys.path.insert(0, '/app')
+        from boundaries import workflow
+        return workflow(name, env, sys.modules[__name__])
     if group == 'slos-and-triggers':
         return slo(name, fn)
     for fail in (False, True):

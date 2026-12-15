@@ -42,6 +42,8 @@ def grade(row):
 
 
 def interval(xs):
+    if len(xs) == 1:
+        return f'{mean(xs)*100:.1f} (one task)'
     return f'{mean(xs)*100:.1f} ± {196*stdev(xs)/len(xs)**.5:.1f}'
 
 
@@ -67,8 +69,11 @@ def replay(path, plan, pilot):
             print('paired difference', interval([b-a for a,b in zip(*by_arm)]))
 
 
-def validate():
-    from reference import ref
+def validate(workflows):
+    if workflows:
+        from workflow_reference import ref
+    else:
+        from reference import ref
     rows = [[group, n, 0, 'reference', ref(n)] for group, cases in TASKS.items() for n in cases]
     with ThreadPoolExecutor(4) as pool:
         for row, result in zip(rows, pool.map(grade, rows)):
@@ -83,9 +88,12 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path, nargs='?')
     parser.add_argument('--pilot', action='store_true')
     parser.add_argument('--out', type=Path)
+    parser.add_argument('--workflows', action='store_true')
     args = parser.parse_args()
+    if args.workflows:
+        from workflows import TASKS, prompt
     if args.command == 'validate':
-        validate()
+        validate(args.workflows)
     else:
         plan = list(jobs(args.root, args.pilot))
         if args.command == 'collect':
