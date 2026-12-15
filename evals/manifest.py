@@ -7,7 +7,7 @@ from report import summarize, verify
 from run import HERE, SYSTEM, TRIALS, collect, variant
 
 NAME = 'antithesis-research'
-ARMS = ('full', 'trim', 'without-output', 'both')
+ARMS = ('full', 'trim', 'without-output', 'both', 'retargeted')
 TASKS = [
     ('Generate the manifest of standard Markdown files directly inside the Antithesis scratchbook after a full queue research pass. Only basenames, no subdirectories.',
      'deployment-topology.md existing-assertions.md property-catalog.md property-relationships.md sut-analysis.md'),
@@ -24,12 +24,22 @@ TASKS = [
 ]
 
 
+def retargeted(root):
+    trim = variant(root, NAME, 'trim')
+    pointer = 'the success criteria at the top of this file'
+    assert trim.count(pointer) == 1
+    return trim.replace(pointer, 'the Output section')
+
+
 def plan(root, pilot):
     full = variant(root, NAME, 'full')
     trim = variant(root, NAME, 'trim')
     block = ''.join(full.splitlines(keepends=True)[141:156])
     assert block.startswith('## Output\n') and trim.count(block) == 1
-    versions = dict(zip(ARMS, [full, trim, full.replace(block, ''), trim.replace(block, '')]))
+    versions = {
+        'full': full, 'trim': trim, 'without-output': full.replace(block, ''),
+        'both': trim.replace(block, ''), 'retargeted': retargeted(root),
+    }
     for trial in range(1 if pilot else TRIALS):
         for i, (prompt, answer) in enumerate(TASKS):
             prompt += ' Return a space-separated list in ascending alphabetical order, with no other text.'
