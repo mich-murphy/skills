@@ -18,6 +18,10 @@ History (`git log --all --grep=eval`) contains retired suites, not a matched bas
 
 After the 69/72 pilot (three otherwise correct shell commands wrapped in language-tagged fences) and a partial read of the main run, many menu responses were at ceiling even without instructions. Keep the exact original grading, including those failures. Before running new cases, add `followup.txt` for the nine non-Bombadil skills. The three stubs already have direct executable-command probes and no proposed operational cuts. Use four additional tasks per skill, e.g. supplying a missing path or a set of required actions without ready-made combinations. The answer after `|` is hidden. Letter sets have fixed positions, not randomized; exact paths and numbers have no menu. Same four arms, one full pilot per case then three trials, same controls, grader, intervals and exclusion policy. Report separately; this extension is exploratory, not held-out validation. A candidate must lose **no** full pass on either set. Apply the two-distinct-case sensitivity check within at least one set, not by pooling. Check the Rust crate name in particular: the introductory paragraph may carry unique information. No automatic pruning by a pass-rate tie.
 
+## Scratchbook registration
+
+The longest skill has three overlapping inventories. Before running `manifest.py`, register a second, independent removal of the Output section (lines 142–156) and its combination with the Purpose trim. Check both the isolated and conditional effects. Six manifest requests derived from the pinned `antithesis-research/references/scratchbook-setup.md` file list and provenance schema, no choices, same pilot, three trials, literal grading and isolation. Use one line of sorted entries to expose omissions or additions. Keep the original Output section if dropping it loses any full or trim pass, including metadata, or if it carries a unique obligation. A lost full pass also vetoes the Purpose trim. Report even pure formatting misses. Do not count this study toward the original sensitivity criterion.
+
 ## Replay
 
 From the repo root, in a checkout containing `caa7657` and with Pi configured for hosted OpenAI:
@@ -30,7 +34,10 @@ python3 evals/run.py "$base" "$tmp/pilot.jsonl" --pilot
 python3 evals/run.py "$base" "$tmp/trials.jsonl"
 python3 evals/run.py "$base" "$tmp/followup-pilot.jsonl" --followup --pilot
 python3 evals/run.py "$base" "$tmp/followup-trials.jsonl" --followup
+python3 -B evals/manifest.py "$base" pilot "$tmp/manifest-pilot.jsonl"
+python3 -B evals/manifest.py "$base" trials "$tmp/manifest-trials.jsonl"
 python3 -B evals/report.py "$base"
+python3 -B evals/manifest.py "$base"
 ```
 
 `report.py` verifies and scores the archived replies next to it. To score new runs, copy the Python files and both case files into the results directory and run that copy of `report.py`. The plan fingerprint covers all prompts, expected answers, assignments and exact skill text. Don't substitute the post-trim output for the baseline.

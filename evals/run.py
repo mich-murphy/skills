@@ -132,6 +132,15 @@ def run(job):
         return [*key, None, str(exc)[:350]]
 
 
+def collect(plan, pilot, out):
+    fingerprint = digest(json.dumps(plan))
+    with out.open('x') as output, concurrent.futures.ThreadPoolExecutor(4) as pool:
+        print(json.dumps({'plan': fingerprint, 'pi': subprocess.check_output(['pi', '--version'], text=True).strip(),
+                          'model': MODEL, 'pilot': pilot}), file=output, flush=True)
+        for row in pool.map(run, plan):
+            print(json.dumps(row), file=output, flush=True)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('package', type=Path)
@@ -140,9 +149,4 @@ if __name__ == '__main__':
     parser.add_argument('--followup', action='store_true')
     args = parser.parse_args()
     plan = list(jobs(args.package, args.pilot, args.followup))
-    fingerprint = digest(json.dumps(plan))
-    with args.out.open('x') as output, concurrent.futures.ThreadPoolExecutor(4) as pool:
-        print(json.dumps({'plan': fingerprint, 'pi': subprocess.check_output(['pi', '--version'], text=True).strip(),
-                          'model': MODEL, 'pilot': args.pilot}), file=output, flush=True)
-        for row in pool.map(run, plan):
-            print(json.dumps(row), file=output, flush=True)
+    collect(plan, args.pilot, args.out)
