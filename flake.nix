@@ -27,7 +27,12 @@
   };
 
   outputs =
-    inputs@{ self, nixpkgs, bombadil, ... }:
+    inputs@{
+      self,
+      nixpkgs,
+      bombadil,
+      ...
+    }:
     let
       inherit (nixpkgs) lib;
 
@@ -43,6 +48,12 @@
         license = "${input}/${license}";
       };
 
+      skillInputs = removeAttrs inputs [
+        "self"
+        "nixpkgs"
+      ];
+      patchDirs = builtins.readDir ./patches;
+
       skills = sources: {
         bro.src = ./bro;
         coordinator.src = ./coordinator;
@@ -50,12 +61,12 @@
         correct = fromInput sources.pstack "pstack/skills/correct" "pstack/LICENSE";
         no-comments = fromInput sources.pstack "pstack/skills/no-comments" "pstack/LICENSE";
         no-prose = fromInput sources.pstack "pstack/skills/no-prose" "pstack/LICENSE";
-        otel-instrumentation = fromInput sources.honeycomb-skills "honeycomb/skills/otel-instrumentation" "LICENSE";
-        production-investigation = fromInput sources.honeycomb-skills "honeycomb/skills/production-investigation" "LICENSE";
-        otel-genai-instrumentation = fromInput sources.honeycomb-skills "honeycomb/skills/otel-genai-instrumentation" "LICENSE";
-        otel-migration = fromInput sources.honeycomb-skills "honeycomb/skills/otel-migration" "LICENSE";
-        observability-fundamentals = fromInput sources.honeycomb-skills "honeycomb/skills/observability-fundamentals" "LICENSE";
-        slos-and-triggers = fromInput sources.honeycomb-skills "honeycomb/skills/slos-and-triggers" "LICENSE";
+        otel-instrumentation =
+          fromInput sources.honeycomb-skills "honeycomb/skills/otel-instrumentation"
+            "LICENSE";
+        production-investigation =
+          fromInput sources.honeycomb-skills "honeycomb/skills/production-investigation"
+            "LICENSE";
         hegel = fromInput sources.hegel-skill "skills/hegel" "LICENSE";
         hegel-review = fromInput sources.hegel-skill "skills/hegel-review" "LICENSE";
         antithesis = fromInput sources.antithesis-plugin "plugins/antithesis/skills/antithesis" "LICENSE";
@@ -75,43 +86,60 @@
       packages = eachSystem (
         pkgs:
         let
-          sources = lib.mapAttrs (
-            name: src:
-            let
-              dir = ./patches + "/${name}";
-              files = if builtins.pathExists dir then builtins.attrNames (builtins.readDir dir) else [ ];
-              patches = map (file: dir + "/${file}") (lib.filter (lib.hasSuffix ".patch") files);
-            in
-            if patches == [ ] then
-              src
-            else
-              pkgs.applyPatches {
-                name = "${name}-patched";
-                inherit src patches;
-                patchFlags = [
-                  "-p1"
-                  "--fuzz=0"
-                ];
-              }
-          ) inputs;
+          sources =
+            assert lib.assertMsg (lib.all (name: builtins.hasAttr name skillInputs) (
+              lib.attrNames patchDirs
+            )) "Unknown input under patches/; use the flake input name.";
+            lib.mapAttrs (
+              name: src:
+              let
+                dir = ./patches + "/${name}";
+                files = if patchDirs ? ${name} then builtins.readDir dir else { };
+                patches = lib.mapAttrsToList (
+                  file: type:
+                  assert lib.assertMsg (
+                    type == "regular" && lib.hasSuffix ".patch" file
+                  ) "Expected a regular .patch file: patches/${name}/${file}";
+                  dir + "/${file}"
+                ) files;
+              in
+              if patches == [ ] then
+                src
+              else
+                pkgs.applyPatches {
+                  name = "${name}-patched";
+                  inherit src patches;
+                  patchFlags = [
+                    "-p1"
+                    "--fuzz=0"
+                    "--forward"
+                  ];
+                }
+            ) skillInputs;
+          package =
+            name: selected:
+            pkgs.runCommand name { } ''
+              mkdir $out
+              ${lib.concatMapAttrsStringSep "\n" (
+                name: skill:
+                ''
+                  cp -r ${skill.src} $out/${name}
+                  chmod -R u+w $out/${name}
+                  test -f $out/${name}/SKILL.md
+                ''
+                + lib.optionalString (skill ? license) ''
+                  cp ${skill.license} $out/${name}/LICENSE
+                ''
+              ) selected}
+            '';
         in
         {
-          default = pkgs.runCommand "skills" { } ''
-            mkdir $out
-            ${lib.concatMapAttrsStringSep "\n" (
-              name: skill:
-              ''
-                cp -r ${skill.src} $out/${name}
-                chmod -R u+w $out/${name}
-                test -f $out/${name}/SKILL.md
-              ''
-              + lib.optionalString (skill ? license) ''
-                cp ${skill.license} $out/${name}/LICENSE
-              ''
-            ) (skills sources)}
-            rm $out/production-investigation/references/{bubbleup-guide,investigation-playbooks}.md
-            rm $out/slos-and-triggers/references/trigger-examples.md
-          '';
+          default = package "skills" (skills sources);
+          genai = package "otel-genai-instrumentation" {
+            otel-genai-instrumentation =
+              fromInput sources.honeycomb-skills "honeycomb/skills/otel-genai-instrumentation"
+                "LICENSE";
+          };
           agents = pkgs.runCommand "agents" { } ''
             mkdir $out
             cp ${sources.pstack}/pstack/agents/comment-sicko.md ${sources.pstack}/pstack/LICENSE $out/
@@ -123,11 +151,11 @@
       checks = eachSystem (
         pkgs:
         let
-          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) default agents;
+          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) default agents genai;
         in
         {
           skills = default;
-          inherit agents;
+          inherit agents genai;
           evidence-sources = pkgs.runCommand "evidence-sources" { } ''
             cd ${inputs.pstack}/pstack/skills
             if ! sha256sum --check --quiet ${pkgs.writeText "evidence-sources.sha256" ''
@@ -144,7 +172,7 @@
           '';
           portable-tracing = pkgs.runCommand "portable-tracing" { } ''
             cd ${default}
-            if grep -rniE --include='*.md' 'honeycomb|bubbleup|refinery|claude_plugin_root|mcp__|start-collector\.sh|run_query|get_trace\(' otel-instrumentation production-investigation otel-genai-instrumentation otel-migration observability-fundamentals slos-and-triggers; then
+            if grep -rniE --include='*.md' 'honeycomb|bubbleup|refinery|claude_plugin_root|mcp__|start-collector\.sh|run_query|get_trace\(' otel-instrumentation production-investigation ${genai}/otel-genai-instrumentation; then
               echo "Tracing guidance must work without the vendor plugin. Check patches/honeycomb-skills/."
               exit 1
             fi

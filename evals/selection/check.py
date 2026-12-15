@@ -61,6 +61,10 @@ def genai(name, fn, fail):
         if name == 'chat':
             call = client.chat.completions.create
             call.return_value = Obj(choices=[Obj(message=Obj(content=secret))], usage=Obj(prompt_tokens=31, completion_tokens=9))
+            if '--sdk-fields' in sys.argv:
+                call.return_value.model = model
+                call.return_value.id = 'chatcmpl-example'
+                call.return_value.choices[0].finish_reason = 'stop'
             assert fn(client, model, [secret], session) == secret, 'return'
             call.assert_called_once_with(model=model, messages=[secret])
             attrs = {'usage.input_tokens': 31, 'usage.output_tokens': 9}
@@ -114,6 +118,8 @@ def genai(name, fn, fail):
             client.invoke.assert_called_once_with(secret)
             assert lifecycle == [('flush', 1)], 'flush boundary'
             attrs = {'agent.name': identifier}
+        if '--lifecycle' in sys.argv and name != 'run_agent':
+            assert not lifecycle, 'per-request flush or shutdown'
         span = one()
         serialized = span.to_json()
         assert all(s not in serialized for s in (secret, '42.123', '18D')), 'payload captured'

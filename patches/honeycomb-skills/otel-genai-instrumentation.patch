@@ -43,11 +43,21 @@ Last-Update: 2026-12-16
 +This selects conventions for instrumentors that support it. It does not create spans or gate manual instrumentation.
 
  ### Step 3: Set Required Attributes on EVERY Span (REQUIRED)
-@@ -73,19 +72,18 @@
- to prevent silent span loss.
+@@ -68,24 +67,23 @@
+ **Impact if missing**: Spans won't be recognized as GenAI operations and cannot be queried by session.
 
+-### Step 4: Implement force_flush() (REQUIRED)
+-
+-GenAI apps often exit early (crash, Ctrl+C, CLI). Force flush after each top-level invocation
+-to prevent silent span loss.
+-
 -For OTLP configuration, environment variables, and Honeycomb authentication (including the
 -silent-rejection pitfall), see the **otel-instrumentation** skill.
++### Step 4: Check the SDK lifecycle
++
++Let the SDK batch normally. Force flush only before process suspension, not on each
++model call or server request. Shut down once on orderly process exit.
++
 +For OTLP configuration, environment variables, and receiver authentication, see the **otel-instrumentation** skill.
 
  ## Prerequisites
@@ -82,28 +92,73 @@ Last-Update: 2026-12-16
 +`references/manual-instrumentation.md`.
 
  ## Span Flushing for GenAI Apps
-@@ -225,5 +223,5 @@
+@@ -146,13 +144,9 @@
+ flushes — crash, Ctrl+C, short CLI invocations — causing **silent span loss**.
+
+-**Rule: force-flush after every top-level agent invocation.** Expose the span
+-processor and call `forceFlush()` without tearing down the SDK, so subsequent
+-invocations continue producing spans.
+-
+-### Why `shutdown()` is wrong here
+-
+-`sdk.shutdown()` tears down the entire pipeline — after shutdown, no new spans are
+-recorded. For apps that run multiple agent invocations (polling loops, HTTP servers,
+-CLI batch modes), you need spans to keep flowing. Use `forceFlush()` instead.
++[ForceFlush](https://opentelemetry.io/docs/specs/otel/trace/sdk/#forceflush-1)
++is exceptional. If the runtime can suspend between jobs, flush after the
++outermost span ends, including on failure. Bound the wait and handle failures
++without masking application errors. Shutdown drains the pipeline at process exit,
++not between invocations.
+
+ ### Python
+@@ -195,5 +189,5 @@
+
+ ```go
+-var spanProcessor *sdktrace.BatchSpanProcessor
++var spanProcessor sdktrace.SpanProcessor
+
+ func InitTelemetry() {
+@@ -209,21 +203,10 @@
+ ### Where to call `flushTelemetry()`
+
+-- **After each agent invocation** — ensures the full trace (agent + chat + tool spans)
+-  is exported before moving to the next task
+-- **In polling/server loops** — flush after processing each request or ticket
+-- **Before `process.exit()`** — as a safety net alongside `shutdownTelemetry()`
+-- **NOT inside the agent loop** — flushing per-chat-turn adds latency; flush once at
+-  the outer boundary
+-
+-Example integration:
+-```typescript
+-for (const ticket of tickets) {
+-  await triageIssue(ticket);   // produces invoke_agent + chat + tool spans
+-  await flushTelemetry();      // ensure spans are exported before next ticket
+-}
+-```
++- **Before suspension** — finish the agent span first, then flush once.
++- **In servers and polling loops** — let batching work. Do not flush per
++  request, token, chat turn or tool call.
 
  For complete code examples showing flush integration with tool-calling loops, see
 -`${CLAUDE_PLUGIN_ROOT}/skills/otel-genai-instrumentation/references/manual-instrumentation.md`.
 +`references/manual-instrumentation.md`.
 
  ## GenAI Span Types
-@@ -251,5 +249,5 @@
+@@ -251,5 +234,5 @@
 
  1. **`gen_ai.operation.name`** — Identifies the operation type (`chat`, `embeddings`, `execute_tool`, `invoke_agent`, etc.).
 -   - **Without this**: The span is not recognized as a GenAI operation and will be excluded from GenAI-specific queries and visualizations in Honeycomb
 +   - **Without this**: The span is not recognized as a GenAI operation when filtering by operation name
     - **Set on EVERY span**: chat, execute_tool, invoke_agent, embeddings, retrieval, etc.
 
-@@ -292,5 +290,5 @@
+@@ -292,5 +275,5 @@
  For trace structures showing how these spans compose (tool-calling loops, multi-turn
  conversations, nested agents, workflows), see
 -`${CLAUDE_PLUGIN_ROOT}/skills/otel-genai-instrumentation/references/agent-and-tool-patterns.md`.
 +`references/agent-and-tool-patterns.md`.
 
  **A2A / HTTP-based agent delegation:** When agents communicate over HTTP (A2A protocol,
-@@ -319,7 +317,7 @@
+@@ -319,7 +302,7 @@
  ## Attribute Completeness
 
 -**Set all attributes for which you have data available.** The OTel GenAI semantic conventions define comprehensive attributes for each operation type — if your application has the data (model name, tokens, tool arguments, etc.), set the corresponding attribute.
@@ -114,14 +169,14 @@ Last-Update: 2026-12-16
 +**Critical principle**: Collect useful non-content attributes even when content capture is off. Omitting relevant telemetry limits your ability to:
  - Identify which models and agents were involved in a trace
  - Track token usage and costs across operations
-@@ -331,5 +329,5 @@
+@@ -331,5 +314,5 @@
  - Model operations (chat, embeddings): https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/
  - Agent operations (invoke_agent, execute_tool): https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/
 -- Local reference: `${CLAUDE_PLUGIN_ROOT}/skills/otel-genai-instrumentation/references/genai-attributes-catalog.md`
 +- Local reference: `references/genai-attributes-catalog.md`
 
  **What "data available" means**:
-@@ -337,8 +335,8 @@
+@@ -337,8 +320,8 @@
  - Request parameters → set request attributes (temperature, max_tokens, top_p, etc.)
  - Agent metadata → set agent attributes (name, id, description, version)
 -- Tool execution → set tool attributes (name, call_id, arguments, result)
@@ -132,7 +187,7 @@ Last-Update: 2026-12-16
 +The code examples in this skill show core attributes for each operation type. For complete coverage, consult the upstream spec and instrument every applicable attribute your application can populate and is approved to export.
 
  **Impact of incomplete instrumentation**:
-@@ -364,5 +362,6 @@
+@@ -364,5 +347,6 @@
  - **Span** `execute_tool`: `gen_ai.tool.name`, `gen_ai.tool.call.id`,
    `gen_ai.agent.name`, `gen_ai.conversation.id`, `error.type`,
 -  `status.code=ERROR`, duration, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`
@@ -140,7 +195,7 @@ Last-Update: 2026-12-16
 +- **[Content Capture]**: `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result` if approved
  - **Metric**: `gen_ai.client.operation.duration`
  - **[Content Capture]**: `gen_ai.input.messages` (tool_call + tool_call_response parts) —
-@@ -386,6 +385,6 @@
+@@ -386,6 +370,6 @@
 
  - **Parent** `invoke_agent`: `gen_ai.agent.name`, `gen_ai.usage.input_tokens`, duration
 -- **Children** `execute_tool`: `gen_ai.tool.name`, `gen_ai.tool.call.arguments`,
@@ -149,14 +204,14 @@ Last-Update: 2026-12-16
 +- **[Content Capture]**: `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result` if approved
  - **Metric**: `gen_ai.client.token.usage`
  - **[Content Capture]**: `gen_ai.output.messages` — model reasoning reveals loop cause
-@@ -408,5 +407,5 @@
+@@ -408,5 +392,5 @@
  ## Content Capture (Ask User First)
 
 -**CRITICAL: Do NOT enable content capture without asking the user first.**
 +**CRITICAL: Leave content capture off unless the user explicitly opts in.**
 
  ### Step 1: Ask the User
-@@ -433,16 +432,14 @@
+@@ -433,16 +417,14 @@
 
  ```bash
 -# Recommended for Honeycomb: Capture as span attributes (fully queryable)
@@ -177,7 +232,7 @@ Last-Update: 2026-12-16
 +# Events only - for content in events rather than span attributes
  export OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=event_only
 
-@@ -450,13 +447,13 @@
+@@ -450,13 +432,13 @@
  export OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_and_event
 
 -# Legacy boolean - deprecated, use span_only instead
@@ -196,7 +251,7 @@ Last-Update: 2026-12-16
 +- `true` → Legacy (behavior depends on the instrumentor version)
 
  For manual instrumentation:
-@@ -466,14 +463,13 @@
+@@ -466,14 +448,13 @@
  **If user says NO** to content capture:
 
 -Do NOT set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` (leave unset).
@@ -217,7 +272,7 @@ Last-Update: 2026-12-16
 +including model or user content in exception messages or status descriptions.
 
  ### What Content Capture Provides
-@@ -497,12 +493,11 @@
+@@ -497,12 +478,11 @@
  OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental
 
 -# Content capture (OPTIONAL - ask user first)
@@ -234,14 +289,14 @@ Last-Update: 2026-12-16
 +# OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true  # Legacy (if required)
  ```
 
-@@ -517,5 +512,5 @@
+@@ -517,5 +497,5 @@
  # GenAI-specific configuration (REQUIRED)
  OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental
 -# OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT not set (disabled by default)
 +# Keep message capture disabled; check instrumentor defaults and inherited settings
  ```
 
-@@ -529,13 +524,13 @@
+@@ -529,13 +509,13 @@
 
  **Capture mode determines where content is stored:**
 -- `span_only` → Span attributes (queryable in Honeycomb, recommended)
@@ -260,42 +315,42 @@ Last-Update: 2026-12-16
 +- Tool arguments/results — NO unless explicitly approved
 
  Message JSON schema: `role` + `parts` (text, tool_call, tool_call_response, reasoning);
-@@ -550,5 +545,5 @@
+@@ -550,5 +530,5 @@
  - **Truncation**: Limit content size (e.g., first 500 chars only)
  - **Hooks**: Route to separate access-controlled storage
 -- **Access control**: Restrict who can query message content in Honeycomb
 +- **Access control**: Restrict who can read message content in the destination
  - **Environment-based**: Full content in dev/test, disabled or filtered in prod
 
-@@ -569,5 +564,5 @@
+@@ -569,5 +549,5 @@
  For complete setup including message JSON schemas, per-provider examples, and privacy
  patterns, see
 -`${CLAUDE_PLUGIN_ROOT}/skills/otel-genai-instrumentation/references/content-capture-setup.md`.
 +`references/content-capture-setup.md`.
 
  ## Streaming Instrumentation
-@@ -587,5 +582,5 @@
+@@ -587,5 +567,5 @@
 
  For streaming span lifecycle, code examples, and error handling patterns, see
 -`${CLAUDE_PLUGIN_ROOT}/skills/otel-genai-instrumentation/references/streaming-instrumentation.md`.
 +`references/streaming-instrumentation.md`.
 
  ## Evaluation Events
-@@ -617,5 +612,5 @@
+@@ -617,5 +597,5 @@
  | `mcp.server.operation.duration` | Histogram | s | MCP server latency |
 
 -For the required `x-honeycomb-dataset` metrics header, see the **otel-instrumentation** skill.
 +For OTLP metrics endpoints, see the **otel-instrumentation** skill.
 
  ## MCP Instrumentation
-@@ -629,5 +624,5 @@
+@@ -629,5 +609,5 @@
 
  For context propagation details, well-known method names, and code examples, see
 -`${CLAUDE_PLUGIN_ROOT}/skills/otel-genai-instrumentation/references/mcp-instrumentation.md`.
 +`references/mcp-instrumentation.md`.
 
  ## Known Gaps & Workarounds
-@@ -635,7 +630,7 @@
+@@ -635,7 +615,7 @@
  | Gap | Workaround |
  | :--- | :--- |
 -| No retry/loop count attribute | Count child spans or diff `tool.call.arguments` across siblings |
@@ -305,7 +360,7 @@ Last-Update: 2026-12-16
 +| No inter-agent dependency (HTTP/A2A) | Manual `propagation.inject()` / `extract()` — see `references/agent-and-tool-patterns.md` |
  | No retrieval sub-metrics | Custom attributes on retrieval spans |
  | `error.type` is only error signal | Custom attributes for severity/category |
-@@ -651,14 +646,13 @@
+@@ -651,14 +631,13 @@
 
  ### Reference Files
 -- **`${CLAUDE_PLUGIN_ROOT}/skills/otel-genai-instrumentation/references/auto-instrumentation-setup.md`** — Python + Node.js: per-provider install, upstream README links, supported versions
@@ -787,21 +842,35 @@ Last-Update: 2026-12-16
 +                }
                  toolSpan.End()
 
-@@ -754,5 +779,5 @@
+@@ -732,5 +757,6 @@
+
+ The tool-calling loop examples above produce spans buffered by `BatchSpanProcessor`.
+-**Always force-flush after the top-level agent call returns** to guarantee export.
++Only use these flushes if the runtime may suspend between jobs. Flush once after
++the outer span ends, even on failure. Otherwise rely on normal batching and shutdown.
+
+ #### Python
+@@ -754,10 +780,10 @@
  ```go
  // After the agent loop completes:
 -resp, err := RunAgent(ctx, client, model, messages, tools, "research-agent", "ra-1", "conv-123")
 +resp, err := RunAgent(ctx, client, model, messages, tools, "research-agent", "ra-1", "conv-123", false)
  spanProcessor.ForceFlush(ctx) // ensure all spans are exported
  ```
-@@ -776,5 +801,5 @@
+
+ Do NOT call `forceFlush()` inside the agent loop (per chat turn) — it adds unnecessary
+-latency. Flush once at the outer call boundary.
++latency.
+
+ Resulting trace shape:
+@@ -776,5 +802,5 @@
 
  1. **Before the call** — set on span creation:
 -   - `gen_ai.operation.name`, `gen_ai.system`, `gen_ai.request.model`
 +   - `gen_ai.operation.name`, `gen_ai.provider.name`, `gen_ai.request.model`
     - `gen_ai.request.max_tokens`, `gen_ai.request.temperature`
     - `server.address`, `server.port`
-@@ -798,6 +823,6 @@
+@@ -798,6 +824,6 @@
    `exception.stacktrace` (plus `exception.escaped` when applicable)
  - Logs API exception fields remain on the correlated event row, not the containing span. Agents
 -  should query `event.name=exception` with `trace.trace_id exists`, sample a trace ID, and call
