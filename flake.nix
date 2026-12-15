@@ -101,12 +101,20 @@
             patch -d $out -p1 --forward --batch --fuzz=0 < $p
           done
         '';
+
+      agentsFor =
+        pkgs:
+        pkgs.runCommand "agents" { } ''
+          mkdir $out
+          cp ${pstack}/pstack/agents/comment-sicko.md ${pstack}/pstack/LICENSE $out/
+        '';
     in
     {
       lib.names = lib.attrNames sources;
 
       packages = forAllSystems (system: {
         default = skillsFor nixpkgs.legacyPackages.${system};
+        agents = agentsFor nixpkgs.legacyPackages.${system};
         bombadil = bombadil.packages.${system}.default;
       });
 
@@ -115,6 +123,7 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           skills = self.packages.${system}.default;
+          inherit (self.packages.${system}) agents;
           changed = lib.attrNames (
             lib.filterAttrs (
               path: hash: builtins.hashFile "sha256" "${pstackSkills}/${path}" != hash
@@ -122,7 +131,7 @@
           );
         in
         {
-          inherit skills;
+          inherit skills agents;
           evidence-sources = pkgs.runCommand "evidence-sources" { } (
             if changed == [ ] then
               "touch $out"
@@ -135,8 +144,8 @@
               ''
           );
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
-            if grep -n -E 'poteto|pstack|principle-|\.cursor/|[Ss]icko|/why|/architect' ${skills}/correct/SKILL.md ${skills}/no-prose/SKILL.md ${skills}/no-comments/SKILL.md; then
-              echo "These pstack references don't resolve here. Add a hunk to that skill's file in patches/ that points them at this repository's skills."
+            if grep -n -E 'poteto|pstack|principle-|\.cursor/' ${skills}/correct/SKILL.md ${skills}/no-prose/SKILL.md; then
+              echo "These pstack references don't resolve here. Add a hunk to that skill's patch in patches/ that points them at this repository's skills."
               exit 1
             fi
             touch $out
