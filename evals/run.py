@@ -147,12 +147,12 @@ def run(job):
         return [*key, None, str(exc)[:350]]
 
 
-def collect(plan, pilot, out):
+def collect(plan, pilot, out, worker=run):
     fingerprint = digest(json.dumps(plan))
     with out.open('x') as output, concurrent.futures.ThreadPoolExecutor(4) as pool:
         print(json.dumps({'plan': fingerprint, 'pi': subprocess.check_output(['pi', '--version'], text=True).strip(),
                           'model': MODEL, 'pilot': pilot}), file=output, flush=True)
-        for row in pool.map(run, plan):
+        for row in pool.map(worker, plan):
             print(json.dumps(row), file=output, flush=True)
 
 
