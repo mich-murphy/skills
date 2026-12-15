@@ -22,6 +22,10 @@ After the 69/72 pilot (three otherwise correct shell commands wrapped in languag
 
 The longest skill has three overlapping inventories. Before running `manifest.py`, register a second, independent removal of the Output section (lines 142–156) and its combination with the Purpose trim. Check both the isolated and conditional effects. Six manifest requests derived from the pinned `antithesis-research/references/scratchbook-setup.md` file list and provenance schema, no choices, same pilot, three trials, literal grading and isolation. Use one line of sorted entries to expose omissions or additions. Keep the original Output section if dropping it loses any full or trim pass, including metadata, or if it carries a unique obligation. A lost full pass also vetoes the Purpose trim. Report even pure formatting misses. Do not count this study toward the original sensitivity criterion.
 
+## Property review registration
+
+The first Hegel review cases were largely at ceiling. Before running the code probes in `review.txt`, register six small property suites for actual finding selection rather than choosing a proposed fix. Same Hegel review arms, one full pilot per case, three trials, exact letter-set grading, no exclusions or pooling. These are snippets, not compiled suites. Keep the earlier decision rule: this additional screen can veto, not rescue, a trim.
+
 ## Replay
 
 From the repo root, in a checkout containing `caa7657` and with Pi configured for hosted OpenAI:
@@ -32,8 +36,10 @@ git archive caa7657 | tar -x -C "$tmp"
 base=$(nix build --no-link --print-out-paths --no-write-lock-file "path:$tmp#default")
 python3 evals/run.py "$base" "$tmp/pilot.jsonl" --pilot
 python3 evals/run.py "$base" "$tmp/trials.jsonl"
-python3 evals/run.py "$base" "$tmp/followup-pilot.jsonl" --followup --pilot
-python3 evals/run.py "$base" "$tmp/followup-trials.jsonl" --followup
+python3 evals/run.py "$base" "$tmp/followup-pilot.jsonl" --suite followup --pilot
+python3 evals/run.py "$base" "$tmp/followup-trials.jsonl" --suite followup
+python3 evals/run.py "$base" "$tmp/review-pilot.jsonl" --suite review --pilot
+python3 evals/run.py "$base" "$tmp/review-trials.jsonl" --suite review
 python3 -B evals/manifest.py "$base" pilot "$tmp/manifest-pilot.jsonl"
 python3 -B evals/manifest.py "$base" trials "$tmp/manifest-trials.jsonl"
 python3 -B evals/report.py "$base"

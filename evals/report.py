@@ -50,9 +50,10 @@ def summarize(scores, tasks, arms, trials):
 
 if __name__ == '__main__':
     root = Path(sys.argv[1])
-    for followup, prefix in [(False, ''), (True, 'followup-')]:
+    for suite in ('cases', 'followup', 'review'):
+        prefix = '' if suite == 'cases' else suite + '-'
         for pilot, file in [(True, 'pilot.jsonl'), (False, 'trials.jsonl')]:
-            scores = verify(HERE / (prefix + file), list(jobs(root, pilot, followup)), pilot)
+            scores = verify(HERE / (prefix + file), list(jobs(root, pilot, suite)), pilot)
             print(f'{prefix}{file}: {sum(scores.values())}/{len(scores)} assigned passed.\n')
-        summarize(scores, cases(followup), ARMS, TRIALS)
+        summarize(scores, cases(suite), ARMS, TRIALS)
         print()

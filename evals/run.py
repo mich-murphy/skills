@@ -48,9 +48,9 @@ def variant(root, name, arm):
     return ''.join(lines)
 
 
-def cases(followup=False):
+def cases(suite='cases'):
     result = {}
-    source = 'followup.txt' if followup else 'cases.txt'
+    source = suite + '.txt'
     for line in (HERE / source).read_text().splitlines():
         if line.startswith('['):
             name = line[1:-1]
@@ -58,11 +58,16 @@ def cases(followup=False):
         else:
             question, *answers = line.split('|')
             assert len(answers) in (1, 3) and len(set(answers)) == len(answers)
-            if followup and answers[0].isupper() and answers[0].isalpha():
+            if suite != 'cases' and answers[0].isupper() and answers[0].isalpha():
                 question += ' Reply only with the selected letters in order, no separators.'
             result[name].append((question, answers))
-    names = {key for key in CUTS if not followup or 'bombadil' not in key}
-    assert result.keys() == names and all(len(v) == (4 if followup else 6) for v in result.values())
+    names = set(CUTS)
+    if suite == 'followup':
+        names = {key for key in names if 'bombadil' not in key}
+    elif suite == 'review':
+        names = {'hegel-review'}
+    size = 4 if suite == 'followup' else 6
+    assert result.keys() == names and all(len(v) == size for v in result.values())
     return result
 
 
@@ -110,8 +115,8 @@ def ask(system, prompt):
     return ''.join(c['text'] for c in reply['content'] if c['type'] == 'text')
 
 
-def jobs(root, pilot, followup=False):
-    tasks = cases(followup)
+def jobs(root, pilot, suite='cases'):
+    tasks = cases(suite)
     for trial in range(1 if pilot else TRIALS):
         for name, group in tasks.items():
             for index, case in enumerate(group):
@@ -146,7 +151,7 @@ if __name__ == '__main__':
     parser.add_argument('package', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--pilot', action='store_true')
-    parser.add_argument('--followup', action='store_true')
+    parser.add_argument('--suite', choices=['cases', 'followup', 'review'], default='cases')
     args = parser.parse_args()
-    plan = list(jobs(args.package, args.pilot, args.followup))
+    plan = list(jobs(args.package, args.pilot, args.suite))
     collect(plan, args.pilot, args.out)
