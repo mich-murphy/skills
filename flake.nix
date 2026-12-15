@@ -44,9 +44,9 @@
         bro = ./bro;
         coordinator = ./coordinator;
         evidence = ./evidence;
-        correct = "${pstackSkills}/correct";
-        no-comments = "${pstackSkills}/no-comments";
-        no-prose = "${pstackSkills}/no-prose";
+        correct = ./correct;
+        no-comments = ./no-comments;
+        no-prose = ./no-prose;
         hegel = "${hegel-skill}/skills/hegel";
         hegel-review = "${hegel-skill}/skills/hegel-review";
         antithesis = "${antithesis-plugin}/plugins/antithesis/skills/antithesis";
@@ -57,9 +57,6 @@
       };
 
       licenses = {
-        correct = "${pstack}/pstack/LICENSE";
-        no-prose = "${pstack}/pstack/LICENSE";
-        no-comments = "${pstack}/pstack/LICENSE";
         hegel = "${hegel-skill}/LICENSE";
         hegel-review = "${hegel-skill}/LICENSE";
         antithesis = "${antithesis-plugin}/LICENSE";
@@ -69,16 +66,22 @@
         writing-bombadil-specifications = "${bombadil}/LICENCE";
       };
 
-      evidenceSources = {
-        "create-verification-skill/SKILL.md" =
-          "d353973547bf8ad8977eca645f4cd4feaed0d32f4b43d1448f906b0a76c4d694";
-        "principle-prove-it-works/SKILL.md" =
-          "3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25";
-        "principle-explain-the-number/SKILL.md" =
-          "e6a3f00991f4949cf18a0b5c77dd3126ca4402b8553f88c9c7905e577512676e";
-        "benchmark-checklist/SKILL.md" = "5efd79495e3eebf3b53814861330fe812458212958f8f009492e866c329161f6";
-        "poteto-mode/playbooks/eval.md" =
-          "196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f";
+      forkedFrom = {
+        evidence = {
+          "create-verification-skill/SKILL.md" =
+            "d353973547bf8ad8977eca645f4cd4feaed0d32f4b43d1448f906b0a76c4d694";
+          "principle-prove-it-works/SKILL.md" =
+            "3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25";
+          "principle-explain-the-number/SKILL.md" =
+            "e6a3f00991f4949cf18a0b5c77dd3126ca4402b8553f88c9c7905e577512676e";
+          "benchmark-checklist/SKILL.md" = "5efd79495e3eebf3b53814861330fe812458212958f8f009492e866c329161f6";
+          "poteto-mode/playbooks/eval.md" =
+            "196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f";
+        };
+        correct."correct/SKILL.md" = "e347045d00c967a0b831ef883cc6ac79d21329aa10b5968637df95de7febf0ba";
+        no-prose."no-prose/SKILL.md" = "95434ab1187858c5f8025a2186d8dbef1b0791d3ea184e246fc1e6b8bbb8d070";
+        no-comments."no-comments/SKILL.md" =
+          "054a46f2662c725add02d9e0440d8dcb4351f3bd0afcf797acc22a501b527b54";
       };
 
       skillsFor =
@@ -97,9 +100,6 @@
               [ -e $out/${name}/LICENSE ] || cp ${license} $out/${name}/LICENSE
             '') licenses
           )}
-          for p in ${./patches}/*.patch; do
-            patch -d $out -p1 --forward --batch --fuzz=0 < $p
-          done
         '';
 
       agentsFor =
@@ -124,28 +124,33 @@
           pkgs = nixpkgs.legacyPackages.${system};
           skills = self.packages.${system}.default;
           inherit (self.packages.${system}) agents;
-          changed = lib.attrNames (
-            lib.filterAttrs (
-              path: hash: builtins.hashFile "sha256" "${pstackSkills}/${path}" != hash
-            ) evidenceSources
+          changed = lib.concatLists (
+            lib.mapAttrsToList (
+              skill: files:
+              map (path: "${skill}/ <- ${path}") (
+                lib.attrNames (
+                  lib.filterAttrs (path: hash: builtins.hashFile "sha256" "${pstackSkills}/${path}" != hash) files
+                )
+              )
+            ) forkedFrom
           );
         in
         {
           inherit skills agents;
-          evidence-sources = pkgs.runCommand "evidence-sources" { } (
+          upstream-sources = pkgs.runCommand "upstream-sources" { } (
             if changed == [ ] then
               "touch $out"
             else
               ''
-                echo "evidence/ was cut from these pstack files, and they changed upstream:"
+                echo "These skills were forked from pstack files that changed upstream:"
                 printf '  %s\n' ${lib.escapeShellArgs changed}
-                echo "Read the upstream diff, port what applies into evidence/, then update evidenceSources in flake.nix."
+                echo "Read the upstream diff, port what applies into the skill, then update forkedFrom in flake.nix."
                 exit 1
               ''
           );
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
             if grep -n -E 'poteto|pstack|principle-|\.cursor/' ${skills}/correct/SKILL.md ${skills}/no-prose/SKILL.md; then
-              echo "These pstack references don't resolve here. Add a hunk to that skill's patch in patches/ that points them at this repository's skills."
+              echo "These pstack references don't resolve here. Point them at this repository's skills."
               exit 1
             fi
             touch $out

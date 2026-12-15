@@ -6,7 +6,7 @@ repo = "builtin"
 hooks = [
   { id = "end-of-file-fixer", priority = 0 },
   { id = "mixed-line-ending", args = ["--fix=lf"], priority = 0 },
-  { id = "trailing-whitespace", priority = 0, exclude = '\.patch$' },
+  { id = "trailing-whitespace", priority = 0 },
   { id = "check-added-large-files", priority = 10 },
   { id = "check-case-conflict", priority = 10 },
   { id = "check-merge-conflict", priority = 10 },
