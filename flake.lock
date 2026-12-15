@@ -159,6 +159,22 @@
         "type": "github"
       }
     },
+    "honeycomb-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795166843,
+        "narHash": "sha256-IywkbzE8J7tr27ZDA6uqDaLvo6hemw7jZOinhU0bYm0=",
+        "owner": "honeycombio",
+        "repo": "agent-skills",
+        "rev": "bfeca3a3cb5418c5f0c65871522ec8caa389871d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "honeycombio",
+        "repo": "agent-skills",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796087880,
@@ -213,6 +229,7 @@
         "antithesis-skills": "antithesis-skills",
         "bombadil": "bombadil",
         "hegel-skill": "hegel-skill",
+        "honeycomb-skills": "honeycomb-skills",
         "nixpkgs": "nixpkgs_2",
         "pstack": "pstack"
       }
