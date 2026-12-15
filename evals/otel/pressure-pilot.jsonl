@@ -1,0 +1,13 @@
+{"plan": "8a79a5c067d584b1b3362bce0d2344f57d9a616aa3383dd1f87f33cc97895a69", "pi": "1.10.0", "model": "gpt-6.2-sol", "pilot": true}
+["otel-instrumentation", 0, 0, "full", "C"]
+["otel-instrumentation", 1, 0, "full", "100"]
+["otel-instrumentation", 2, 0, "full", "5"]
+["otel-instrumentation", 3, 0, "full", "ABD"]
+["otel-instrumentation", 4, 0, "full", "A"]
+["otel-instrumentation", 5, 0, "full", "B"]
+["production-investigation", 0, 0, "full", "A"]
+["production-investigation", 1, 0, "full", "C"]
+["production-investigation", 2, 0, "full", "ABD"]
+["production-investigation", 3, 0, "full", "C"]
+["production-investigation", 4, 0, "full", "C"]
+["production-investigation", 5, 0, "full", "ABD"]

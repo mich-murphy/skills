@@ -96,6 +96,7 @@
           honeycombPatched = patch "honeycomb-skills-patched" honeycomb-skills [
             ./patches/honeycomb-skills/otel-instrumentation.patch
             ./patches/honeycomb-skills/production-investigation.patch
+            ./patches/honeycomb-skills/trim.patch
           ];
           researchPatched = patch "antithesis-skills-patched" antithesis-skills [
             ./patches/antithesis-skills/output.patch

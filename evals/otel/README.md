@@ -1,5 +1,7 @@
 # Portable tracing skills: ablation registration
 
+[Results and Pi verification](results.md)
+
 Can we remove guidance from the **portable baseline**, not the unmodified provider plugin, without losing useful decisions? The user asked for “the minimal set of skills” for instrumentation, trace setup and analysis and “the minimal amount of patches”. The two entry points come from [Honeycomb's skills](https://github.com/honeycombio/agent-skills/tree/bfeca3a3cb5418c5f0c65871522ec8caa389871d/honeycomb/skills) at the `flake.lock` revision. Use `otel-instrumentation` for SDK setup, local verification and custom spans, and `production-investigation` for analysis. The latter includes the waterfall guide, not the provider's MCP playbooks or UI guide. No separate search/verification plugin, specialized migration or GenAI skills are needed for this scope.
 
 ## Before running
