@@ -44,8 +44,8 @@
         bro = ./bro;
         coordinator = ./coordinator;
         evidence = ./evidence;
-        no-comments = ./no-comments;
         correct = "${pstackSkills}/correct";
+        no-comments = "${pstackSkills}/no-comments";
         no-prose = "${pstackSkills}/no-prose";
         hegel = "${hegel-skill}/skills/hegel";
         hegel-review = "${hegel-skill}/skills/hegel-review";
@@ -59,6 +59,7 @@
       licenses = {
         correct = "${pstack}/pstack/LICENSE";
         no-prose = "${pstack}/pstack/LICENSE";
+        no-comments = "${pstack}/pstack/LICENSE";
         hegel = "${hegel-skill}/LICENSE";
         hegel-review = "${hegel-skill}/LICENSE";
         antithesis = "${antithesis-plugin}/LICENSE";
@@ -96,7 +97,9 @@
               [ -e $out/${name}/LICENSE ] || cp ${license} $out/${name}/LICENSE
             '') licenses
           )}
-          patch -d $out -p1 --forward --batch --fuzz=0 < ${./patches/no-prose.patch}
+          for p in ${./patches}/*.patch; do
+            patch -d $out -p1 --forward --batch --fuzz=0 < $p
+          done
         '';
     in
     {
@@ -132,8 +135,8 @@
               ''
           );
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
-            if grep -n -E 'poteto|pstack|principle-|\.cursor/' ${skills}/correct/SKILL.md ${skills}/no-prose/SKILL.md; then
-              echo "These pstack references don't resolve here. Add a hunk to patches/no-prose.patch, or a patch for correct, that points them at this repository's skills."
+            if grep -n -E 'poteto|pstack|principle-|\.cursor/|[Ss]icko|/why|/architect' ${skills}/correct/SKILL.md ${skills}/no-prose/SKILL.md ${skills}/no-comments/SKILL.md; then
+              echo "These pstack references don't resolve here. Add a hunk to that skill's file in patches/ that points them at this repository's skills."
               exit 1
             fi
             touch $out
