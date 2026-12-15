@@ -48,17 +48,21 @@ def variant(root, name, arm):
     return ''.join(lines)
 
 
-def cases():
+def cases(followup=False):
     result = {}
-    for line in (HERE / 'cases.txt').read_text().splitlines():
+    source = 'followup.txt' if followup else 'cases.txt'
+    for line in (HERE / source).read_text().splitlines():
         if line.startswith('['):
             name = line[1:-1]
             result[name] = []
         else:
             question, *answers = line.split('|')
             assert len(answers) in (1, 3) and len(set(answers)) == len(answers)
+            if followup and answers[0].isupper() and answers[0].isalpha():
+                question += ' Reply only with the selected letters in order, no separators.'
             result[name].append((question, answers))
-    assert result.keys() == CUTS.keys() and all(len(v) == 6 for v in result.values())
+    names = {key for key in CUTS if not followup or 'bombadil' not in key}
+    assert result.keys() == names and all(len(v) == (4 if followup else 6) for v in result.values())
     return result
 
 
@@ -106,8 +110,8 @@ def ask(system, prompt):
     return ''.join(c['text'] for c in reply['content'] if c['type'] == 'text')
 
 
-def jobs(root, pilot):
-    tasks = cases()
+def jobs(root, pilot, followup=False):
+    tasks = cases(followup)
     for trial in range(1 if pilot else TRIALS):
         for name, group in tasks.items():
             for index, case in enumerate(group):
@@ -133,8 +137,9 @@ if __name__ == '__main__':
     parser.add_argument('package', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--pilot', action='store_true')
+    parser.add_argument('--followup', action='store_true')
     args = parser.parse_args()
-    plan = list(jobs(args.package, args.pilot))
+    plan = list(jobs(args.package, args.pilot, args.followup))
     fingerprint = digest(json.dumps(plan))
     with args.out.open('x') as output, concurrent.futures.ThreadPoolExecutor(4) as pool:
         print(json.dumps({'plan': fingerprint, 'pi': subprocess.check_output(['pi', '--version'], text=True).strip(),

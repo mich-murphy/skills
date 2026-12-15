@@ -14,6 +14,10 @@ History (`git log --all --grep=eval`) contains retired suites, not a matched bas
 - Report pass rates, median and range of the three trial rates, and 95% intervals (mean ± 1.96 sample SE across the six task means). Use paired task differences, not 18 independent observations. Report untruncated intervals; all-identical observations give zero estimated spread, **not** zero uncertainty. For a measured directional effect require paired interval excluding zero and nonoverlapping trial ranges. These are exploratory comparisons, not family-wise guarantees. No accepted loss. A tie is inconclusive, not proof of equivalence.
 - Prune only redundant text with its operational meaning still present, no individual full pass lost in trim, and a sensitivity check (full beats minus or none on at least two distinct cases by majority). Ceiling in the full pilot is fine for regression probes; if all arms saturate, don't prune. Do not remove bare headings alone, unique constraints, or instructions on the basis of an insensitive comparison. Use targeted follow-ups for larger or uncertain cuts, registering them separately. A narrow tie can support removing a literal duplication under this policy but cannot establish that all remaining prose is necessary.
 
+## Follow-up registration
+
+After the 69/72 pilot (three otherwise correct shell commands wrapped in language-tagged fences) and a partial read of the main run, many menu responses were at ceiling even without instructions. Keep the exact original grading, including those failures. Before running new cases, add `followup.txt` for the nine non-Bombadil skills. The three stubs already have direct executable-command probes and no proposed operational cuts. Use four additional tasks per skill, e.g. supplying a missing path or a set of required actions without ready-made combinations. The answer after `|` is hidden. Letter sets have fixed positions, not randomized; exact paths and numbers have no menu. Same four arms, one full pilot per case then three trials, same controls, grader, intervals and exclusion policy. Report separately; this extension is exploratory, not held-out validation. A candidate must lose **no** full pass on either set. Apply the two-distinct-case sensitivity check within at least one set, not by pooling. Check the Rust crate name in particular: the introductory paragraph may carry unique information. No automatic pruning by a pass-rate tie.
+
 ## Replay
 
 From the repo root, in a checkout containing `caa7657` and with Pi configured for hosted OpenAI:
@@ -24,4 +28,9 @@ git archive caa7657 | tar -x -C "$tmp"
 base=$(nix build --no-link --print-out-paths --no-write-lock-file "path:$tmp#default")
 python3 evals/run.py "$base" "$tmp/pilot.jsonl" --pilot
 python3 evals/run.py "$base" "$tmp/trials.jsonl"
+python3 evals/run.py "$base" "$tmp/followup-pilot.jsonl" --followup --pilot
+python3 evals/run.py "$base" "$tmp/followup-trials.jsonl" --followup
+python3 -B evals/report.py "$base"
 ```
+
+`report.py` verifies and scores the archived replies next to it. To score new runs, copy the Python files and both case files into the results directory and run that copy of `report.py`. The plan fingerprint covers all prompts, expected answers, assignments and exact skill text. Don't substitute the post-trim output for the baseline.
