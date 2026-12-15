@@ -1,0 +1,7 @@
+{"plan": "57b14fd505e27543324ff492e27b0fb545f91fef7db0e628553dfb176309e05d", "pi": "1.10.0", "model": "gpt-6.2-sol", "pilot": true}
+["antithesis-research", 0, 0, "full", "deployment-topology.md existing-assertions.md property-catalog.md property-relationships.md sut-analysis.md"]
+["antithesis-research", 1, 0, "full", "commit external_references sut_path updated"]
+["antithesis-research", 2, 0, "full", "properties/ack-is-durable.md properties/reads-are-monotonic.md"]
+["antithesis-research", 3, 0, "full", "evaluation/coverage-balance.md evaluation/implementability.md evaluation/synthesis.md"]
+["antithesis-research", 4, 0, "full", "antithesis/scratchbook/deployment-topology.md antithesis/scratchbook/sut-analysis.md"]
+["antithesis-research", 5, 0, "full", "antithesis/scratchbook/existing-assertions.md antithesis/scratchbook/property-catalog.md antithesis/scratchbook/property-relationships.md"]

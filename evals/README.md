@@ -28,6 +28,10 @@ Before the manifest pilot, source inspection found that the self-review fallback
 
 The first Hegel review cases were largely at ceiling. Before running the code probes in `review.txt`, register six small property suites for actual finding selection rather than choosing a proposed fix. Same Hegel review arms, one full pilot per case, three trials, exact letter-set grading, no exclusions or pooling. These are snippets, not compiled suites. Keep the earlier decision rule: this additional screen can veto, not rescue, a trim.
 
+## Narrow inventory registration
+
+The first manifest experiment lost three full passes on the top-level file list after deleting Purpose and three on provenance after deleting Output. Before running another comparison, keep Purpose and all Output rules but replace the repeated file list with just the two additional paths, adjusting its local cross-reference (`manifest.py:narrow`). Use the same 16 already-piloted Antithesis Research cases (six manifest, six main, four follow-up), fresh full control and three matched repeats per case. Same settings, literal grader and zero-loss rule. Require no lost full pass and all 48 narrow passes; stop here even if this misses. This is a regression check on seen cases, not a new independent estimate.
+
 ## Replay
 
 From the repo root, in a checkout containing `caa7657` and with Pi configured for hosted OpenAI:
@@ -44,6 +48,7 @@ python3 evals/run.py "$base" "$tmp/review-pilot.jsonl" --suite review --pilot
 python3 evals/run.py "$base" "$tmp/review-trials.jsonl" --suite review
 python3 -B evals/manifest.py "$base" pilot "$tmp/manifest-pilot.jsonl"
 python3 -B evals/manifest.py "$base" trials "$tmp/manifest-trials.jsonl"
+python3 -B evals/manifest.py "$base" confirm "$tmp/manifest-confirm.jsonl"
 python3 -B evals/report.py "$base"
 python3 -B evals/manifest.py "$base"
 ```

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from report import summarize, verify
-from run import HERE, SYSTEM, TRIALS, collect, variant
+from run import HERE, SYSTEM, TRIALS, cases, collect, render, variant
 
 NAME = 'antithesis-research'
 ARMS = ('full', 'trim', 'without-output', 'both', 'retargeted')
@@ -31,7 +31,17 @@ def retargeted(root):
     return trim.replace(pointer, 'the Output section')
 
 
-def plan(root, pilot):
+def narrow(root):
+    full = variant(root, NAME, 'full')
+    start = full.index('- `antithesis/scratchbook/sut-analysis.md`', full.index('## Output'))
+    end = full.index(' include provenance frontmatter', start)
+    return (full[:start] + 'In addition to the artifacts under Purpose and Goal, write '
+            '`antithesis/scratchbook/existing-assertions.md` and '
+            '`antithesis/scratchbook/evaluation/{lens}.md` (one per evaluation lens).\n\n'
+            'All top-level scratchbook artifacts' + full[end:])
+
+
+def plan(root, pilot, confirm=False):
     full = variant(root, NAME, 'full')
     trim = variant(root, NAME, 'trim')
     block = ''.join(full.splitlines(keepends=True)[141:156])
@@ -40,11 +50,19 @@ def plan(root, pilot):
         'full': full, 'trim': trim, 'without-output': full.replace(block, ''),
         'both': trim.replace(block, ''), 'retargeted': retargeted(root),
     }
+    if confirm:
+        versions = {'full': full, 'narrow': narrow(root)}
     for trial in range(1 if pilot else TRIALS):
-        for i, (prompt, answer) in enumerate(TASKS):
-            prompt += ' Return a space-separated list in ascending alphabetical order, with no other text.'
+        tasks = []
+        for prompt, answer in TASKS:
             assert answer == ' '.join(sorted(set(answer.split())))
-            arms = ARMS if (i + trial) % 2 == 0 else ARMS[::-1]
+            tasks.append((prompt + ' Return a space-separated list in ascending alphabetical order, with no other text.', answer))
+        if confirm:
+            for suite in ('cases', 'followup'):
+                for j, case in enumerate(cases(suite)[NAME]):
+                    tasks.append(render(case, trial, NAME + str(j)))
+        for i, (prompt, answer) in enumerate(tasks):
+            arms = list(versions) if (i + trial) % 2 == 0 else list(reversed(versions))
             for arm in ('full',) if pilot else arms:
                 yield [NAME, i, trial, arm], SYSTEM + '\n\n' + versions[arm], prompt, answer
 
@@ -52,10 +70,18 @@ def plan(root, pilot):
 if __name__ == '__main__':
     root = Path(sys.argv[1])
     if len(sys.argv) == 4:
-        pilot = {'pilot': True, 'trials': False}[sys.argv[2]]
-        collect(list(plan(root, pilot)), pilot, Path(sys.argv[3]))
+        mode = sys.argv[2]
+        pilot = {'pilot': True, 'trials': False, 'confirm': False}[mode]
+        collect(list(plan(root, pilot, mode == 'confirm')), pilot, Path(sys.argv[3]))
     else:
-        for pilot, file in [(True, 'manifest-pilot.jsonl'), (False, 'manifest-trials.jsonl')]:
-            scores = verify(HERE / file, list(plan(root, pilot)), pilot)
+        for mode in ('pilot', 'trials', 'confirm'):
+            pilot = mode == 'pilot'
+            file = f'manifest-{mode}.jsonl'
+            jobs = list(plan(root, pilot, mode == 'confirm'))
+            scores = verify(HERE / file, jobs, pilot)
             print(f'{file}: {sum(scores.values())}/{len(scores)} assigned passed.\n')
-        summarize(scores, {NAME: TASKS}, ARMS, TRIALS)
+            if not pilot:
+                arms = ARMS if mode == 'trials' else ('full', 'narrow')
+                size = len(scores) // (len(arms) * TRIALS)
+                summarize(scores, {NAME: range(size)}, arms, TRIALS)
+                print()
