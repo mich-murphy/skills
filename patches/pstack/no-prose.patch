@@ -5,8 +5,8 @@ Description: Point no-prose at this repository's skills instead of pstack's
 Author: Michael Murphy
 Forwarded: not-needed
 Last-Update: 2026-12-15
---- a/no-prose/SKILL.md
-+++ b/no-prose/SKILL.md
+--- a/pstack/skills/no-prose/SKILL.md
++++ b/pstack/skills/no-prose/SKILL.md
 @@ -12,11 +12,11 @@
  
  ## 1. Inventory and classify

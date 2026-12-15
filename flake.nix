@@ -34,118 +34,103 @@
     }:
     let
       inherit (nixpkgs) lib;
-      forAllSystems = lib.genAttrs [
-        "aarch64-darwin"
-        "x86_64-linux"
-      ];
-      pstackSkills = "${pstack}/pstack/skills";
 
-      sources = {
-        bro = ./bro;
-        coordinator = ./coordinator;
-        evidence = ./evidence;
-        correct = "${pstackSkills}/correct";
-        no-comments = "${pstackSkills}/no-comments";
-        no-prose = "${pstackSkills}/no-prose";
-        hegel = "${hegel-skill}/skills/hegel";
-        hegel-review = "${hegel-skill}/skills/hegel-review";
-        antithesis = "${antithesis-plugin}/plugins/antithesis/skills/antithesis";
-        antithesis-research = "${antithesis-skills}/antithesis-research";
-        fuzzing-with-bombadil = "${bombadil}/.agents/skills/fuzzing-with-bombadil";
-        investigating-bombadil-failures = "${bombadil}/.agents/skills/investigating-bombadil-failures";
-        writing-bombadil-specifications = "${bombadil}/.agents/skills/writing-bombadil-specifications";
+      eachSystem =
+        f:
+        lib.genAttrs [
+          "aarch64-darwin"
+          "x86_64-linux"
+        ] (system: f nixpkgs.legacyPackages.${system});
+
+      fromInput = input: dir: license: {
+        src = "${input}/${dir}";
+        license = "${input}/${license}";
       };
 
-      licenses = {
-        correct = "${pstack}/pstack/LICENSE";
-        no-prose = "${pstack}/pstack/LICENSE";
-        no-comments = "${pstack}/pstack/LICENSE";
-        hegel = "${hegel-skill}/LICENSE";
-        hegel-review = "${hegel-skill}/LICENSE";
-        antithesis = "${antithesis-plugin}/LICENSE";
-        antithesis-research = "${antithesis-skills}/LICENSE";
-        fuzzing-with-bombadil = "${bombadil}/LICENCE";
-        investigating-bombadil-failures = "${bombadil}/LICENCE";
-        writing-bombadil-specifications = "${bombadil}/LICENCE";
+      skills = pstackSrc: {
+        bro.src = ./bro;
+        coordinator.src = ./coordinator;
+        evidence.src = ./evidence;
+        correct = fromInput pstackSrc "pstack/skills/correct" "pstack/LICENSE";
+        no-comments = fromInput pstackSrc "pstack/skills/no-comments" "pstack/LICENSE";
+        no-prose = fromInput pstackSrc "pstack/skills/no-prose" "pstack/LICENSE";
+        hegel = fromInput hegel-skill "skills/hegel" "LICENSE";
+        hegel-review = fromInput hegel-skill "skills/hegel-review" "LICENSE";
+        antithesis = fromInput antithesis-plugin "plugins/antithesis/skills/antithesis" "LICENSE";
+        antithesis-research = fromInput antithesis-skills "antithesis-research" "LICENSE";
+        fuzzing-with-bombadil = fromInput bombadil ".agents/skills/fuzzing-with-bombadil" "LICENCE";
+        investigating-bombadil-failures =
+          fromInput bombadil ".agents/skills/investigating-bombadil-failures"
+            "LICENCE";
+        writing-bombadil-specifications =
+          fromInput bombadil ".agents/skills/writing-bombadil-specifications"
+            "LICENCE";
       };
-
-      evidenceSources = {
-        "create-verification-skill/SKILL.md" =
-          "d353973547bf8ad8977eca645f4cd4feaed0d32f4b43d1448f906b0a76c4d694";
-        "principle-prove-it-works/SKILL.md" =
-          "3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25";
-        "principle-explain-the-number/SKILL.md" =
-          "e6a3f00991f4949cf18a0b5c77dd3126ca4402b8553f88c9c7905e577512676e";
-        "benchmark-checklist/SKILL.md" = "5efd79495e3eebf3b53814861330fe812458212958f8f009492e866c329161f6";
-        "poteto-mode/playbooks/eval.md" =
-          "196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f";
-      };
-
-      skillsFor =
-        pkgs:
-        pkgs.runCommand "skills" { } ''
-          mkdir $out
-          ${lib.concatStrings (
-            lib.mapAttrsToList (name: src: ''
-              cp -rL ${src} $out/${name}
-              chmod -R u+w $out/${name}
-              test -f $out/${name}/SKILL.md
-            '') sources
-          )}
-          ${lib.concatStrings (
-            lib.mapAttrsToList (name: license: ''
-              [ -e $out/${name}/LICENSE ] || cp ${license} $out/${name}/LICENSE
-            '') licenses
-          )}
-          for p in ${./patches}/*.patch; do
-            patch -d $out -p1 --forward --batch --fuzz=0 < $p
-          done
-        '';
-
-      agentsFor =
-        pkgs:
-        pkgs.runCommand "agents" { } ''
-          mkdir $out
-          cp ${pstack}/pstack/agents/comment-sicko.md ${pstack}/pstack/LICENSE $out/
-        '';
     in
     {
-      lib.names = lib.attrNames sources;
+      lib.names = lib.attrNames (skills pstack);
 
-      packages = forAllSystems (system: {
-        default = skillsFor nixpkgs.legacyPackages.${system};
-        agents = agentsFor nixpkgs.legacyPackages.${system};
-        bombadil = bombadil.packages.${system}.default;
-      });
-
-      checks = forAllSystems (
-        system:
+      packages = eachSystem (
+        pkgs:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
-          skills = self.packages.${system}.default;
-          inherit (self.packages.${system}) agents;
-          changed = lib.attrNames (
-            lib.filterAttrs (
-              path: hash: builtins.hashFile "sha256" "${pstackSkills}/${path}" != hash
-            ) evidenceSources
-          );
+          pstackPatched = pkgs.applyPatches {
+            name = "pstack-patched";
+            src = pstack;
+            patches = [ ./patches/pstack/no-prose.patch ];
+            patchFlags = [
+              "-p1"
+              "--fuzz=0"
+            ];
+          };
         in
         {
-          inherit skills agents;
-          evidence-sources = pkgs.runCommand "evidence-sources" { } (
-            if changed == [ ] then
-              "touch $out"
-            else
+          default = pkgs.runCommand "skills" { } ''
+            mkdir $out
+            ${lib.concatMapAttrsStringSep "\n" (
+              name: skill:
               ''
-                echo "evidence/ was cut from these pstack files, and they changed upstream:"
-                printf '  %s\n' ${lib.escapeShellArgs changed}
-                echo "Read the upstream diff, port what applies into evidence/, then update evidenceSources in flake.nix."
-                exit 1
+                cp -r ${skill.src} $out/${name}
+                chmod -R u+w $out/${name}
+                test -f $out/${name}/SKILL.md
               ''
-          );
+              + lib.optionalString (skill ? license) ''
+                cp ${skill.license} $out/${name}/LICENSE
+              ''
+            ) (skills pstackPatched)}
+          '';
+          agents = pkgs.runCommand "agents" { } ''
+            mkdir $out
+            cp ${pstackPatched}/pstack/agents/comment-sicko.md ${pstackPatched}/pstack/LICENSE $out/
+          '';
+          bombadil = bombadil.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        }
+      );
+
+      checks = eachSystem (
+        pkgs:
+        let
+          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) default agents;
+        in
+        {
+          skills = default;
+          inherit agents;
+          evidence-sources = pkgs.runCommand "evidence-sources" { } ''
+            cd ${pstack}/pstack/skills
+            if ! sha256sum --check --quiet ${pkgs.writeText "evidence-sources.sha256" ''
+              d353973547bf8ad8977eca645f4cd4feaed0d32f4b43d1448f906b0a76c4d694  create-verification-skill/SKILL.md
+              3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25  principle-prove-it-works/SKILL.md
+              e6a3f00991f4949cf18a0b5c77dd3126ca4402b8553f88c9c7905e577512676e  principle-explain-the-number/SKILL.md
+              5efd79495e3eebf3b53814861330fe812458212958f8f009492e866c329161f6  benchmark-checklist/SKILL.md
+              196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f  poteto-mode/playbooks/eval.md
+            ''}; then
+              echo "evidence/ was cut from these pstack files, and they changed upstream. Port what applies into evidence/, then update the hashes in flake.nix."
+              exit 1
+            fi
+            touch $out
+          '';
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
-            if grep -n -E 'poteto|pstack|principle-|\.cursor/' ${skills}/correct/SKILL.md ${skills}/no-prose/SKILL.md; then
-              echo "These pstack references don't resolve here. Add a hunk to that skill's patch in patches/ that points them at this repository's skills."
+            if grep -n -E 'poteto|pstack|principle-|\.cursor/' ${default}/correct/SKILL.md ${default}/no-prose/SKILL.md; then
+              echo "These pstack references don't resolve here. Add a patch to patches/pstack/ that points them at this repository's skills."
               exit 1
             fi
             touch $out
@@ -153,6 +138,6 @@
         }
       );
 
-      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
+      formatter = eachSystem (pkgs: pkgs.nixfmt-tree);
     };
 }
