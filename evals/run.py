@@ -32,13 +32,21 @@ CUTS = {
 }
 
 
+# From the portable baseline at 7d9d817, before the ablation patch.
+OTEL_CUTS = {
+    'otel-instrumentation': ((215, 218), (126, 165)),
+    'production-investigation': ((99, 106), (49, 82)),
+}
+
+
 def variant(root, name, arm):
     source = (root / name / 'SKILL.md').read_text()
     if arm == 'none':
         return ''
     if arm == 'full':
         return source
-    cut = CUTS[name][('trim', 'minus').index(arm)]
+    cuts = OTEL_CUTS if name in OTEL_CUTS else CUTS
+    cut = cuts[name][('trim', 'minus').index(arm)]
     if isinstance(cut, str):
         assert source.count(cut) == 1
         return source.replace(cut, '')
@@ -50,7 +58,7 @@ def variant(root, name, arm):
 
 def cases(suite='cases'):
     result = {}
-    source = suite + '.txt'
+    source = 'otel/cases.txt' if suite == 'otel' else suite + '.txt'
     for line in (HERE / source).read_text().splitlines():
         if line.startswith('['):
             name = line[1:-1]
@@ -66,7 +74,9 @@ def cases(suite='cases'):
         names = {key for key in names if 'bombadil' not in key}
     elif suite == 'review':
         names = {'hegel-review'}
-    size = 4 if suite == 'followup' else 6
+    elif suite == 'otel':
+        names = set(OTEL_CUTS)
+    size = {'followup': 4, 'otel': 12}.get(suite, 6)
     assert result.keys() == names and all(len(v) == size for v in result.values())
     return result
 
@@ -151,7 +161,7 @@ if __name__ == '__main__':
     parser.add_argument('package', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--pilot', action='store_true')
-    parser.add_argument('--suite', choices=['cases', 'followup', 'review'], default='cases')
+    parser.add_argument('--suite', choices=['cases', 'followup', 'review', 'otel'], default='cases')
     args = parser.parse_args()
     plan = list(jobs(args.package, args.pilot, args.suite))
     collect(plan, args.pilot, args.out)
