@@ -1,0 +1,268 @@
+Description: Make observability-fundamentals portable across Pi installations and telemetry backends
+Forwarded: not-needed
+Last-Update: 2026-12-16
+--- a/honeycomb/skills/observability-fundamentals/SKILL.md
++++ b/honeycomb/skills/observability-fundamentals/SKILL.md
+@@ -4,5 +4,5 @@
+   First principles of observability: wide events, high cardinality, the core analysis loop,
+   events vs metrics vs logs, and how instrumentation connects to debugging. Trigger phrases:
+-  "what is observability", "why observability", "why Honeycomb", "events vs metrics vs
++  "what is observability", "why observability", "events vs metrics vs
+   logs", "why wide events", "what is high cardinality", "core analysis loop", "observability
+   vs monitoring", "what is dimensionality", "explain observability".
+@@ -13,7 +13,6 @@
+ # Observability Fundamentals
+
+-First principles behind Honeycomb's approach to observability. Use this to ground
+-recommendations and answer conceptual questions — for SDK setup and tool-specific
+-guidance, see the **otel-instrumentation** and **query-patterns** skills.
++Use these first principles to ground recommendations and answer conceptual questions.
++For SDK setup, see **otel-instrumentation**; for incident workflows, see **production-investigation**.
+
+ ## Definitions
+@@ -26,5 +25,5 @@
+ who made the request, which endpoint, cache hit/miss, build version, duration, error
+ status, and any business context relevant to the operation. In OpenTelemetry, a **span**
+-is a wide event.
++with those attributes can serve as a wide event.
+
+ **High cardinality**: The number of unique values a field can have. `user.id` with
+@@ -37,5 +36,5 @@
+ |---|---|---|
+ | Questions | Arbitrary, unknown ahead of time | Pre-defined (dashboards, alerts) |
+-| Data shape | Decided at query time | Decided at instrumentation time |
++| Data shape | Groupings chosen at query time from recorded fields | Limited to recorded metric dimensions |
+ | Cardinality | High cardinality is valuable | High cardinality is expensive |
+ | Investigation | Explore → narrow → confirm | Check dashboard → escalate |
+@@ -47,13 +46,11 @@
+ let you decide the shape of your analysis at query time.
+
+-Every attribute on a span is a queryable dimension. Adding `user.id`, `deployment.version`,
+-and `cache.hit` to the same span lets you correlate them in a single query — "slow
+-requests are from tenant X on version 2.3.1 with cache misses." Separate metrics can't
+-do this because each dimension combination creates a new time series.
++Adding `tenant.id`, `deployment.version`, and `cache.hit` to the same span lets you
++correlate them when your backend supports querying those attributes — "slow requests
++are from tenant X on version 2.3.1 with cache misses." Separate metrics can't recover
++that joint context unless it was captured in their labels.
+
+-Honeycomb's storage engine handles high cardinality and dimensionality without the
+-cost explosion that affects metrics systems. Adding a high-cardinality field like
+-`user.id` doesn't create millions of time series — it's another column on each event,
+-aggregated at query time.
++Adding a high-cardinality field like `user.id` to an event doesn't create a time series
++per user. Storage and query costs still depend on event volume, size, and the backend.
+
+ ## Events vs Metrics vs Logs
+@@ -61,38 +58,33 @@
+ | | Structured Events (Spans) | Metrics | Logs |
+ |---|---|---|---|
+-| **Captures** | Full request context (all attributes) | Pre-aggregated numbers with low-cardinality tags | Text or structured fields per line |
+-| **Discards** | Nothing — raw events retained | Individual requests, high-cardinality dimensions | Correlation across lines (without trace context) |
+-| **Query power** | GROUP BY, filter, BubbleUp on any dimension | Fast aggregates on pre-defined dimensions | Text search, structured field queries |
+-| **Cost scaling** | Linear with event volume | Exponential with dimension count (cardinality) | Linear with volume, query cost varies |
++| **Captures** | Recorded context for a unit of work | Pre-aggregated numbers with typically low-cardinality labels | Text or structured fields per record |
++| **Discards** | Unrecorded attributes and sampled-out spans | Individual requests and dimensions not recorded as labels | Cross-service correlation without trace context |
++| **Query power** | Group, filter, and compare cohorts using supported fields | Fast aggregates on pre-defined dimensions | Text search, structured field queries |
++| **Cost scaling** | Depends on volume, size, and backend | Series count grows with distinct label combinations | Depends on volume, size, and backend |
+ | **Best for** | Investigation, root cause analysis | Cheap alerting, long-term trends | Audit trails, rare events |
+
+-The same instrumentation effort that produces a metric or log line can produce a wide
+-event — and the event gives you all three capabilities: count it (metric), read it (log),
+-analyze it across dimensions (observability).
++A wide event can be counted, read individually, and analyzed across dimensions. Aggregates
++from sampled events describe the retained data unless corrected for sampling.
+
+ For code examples showing the same operation instrumented three ways, see
+-`${CLAUDE_PLUGIN_ROOT}/skills/observability-fundamentals/references/events-vs-metrics-vs-logs.md`.
++[Events vs Metrics vs Logs](references/events-vs-metrics-vs-logs.md).
+
+ ## The Core Analysis Loop
+
+-Debugging in Honeycomb follows a loop: **Define → Visualize → Investigate → Evaluate**.
++Debugging follows a loop: **Define → Visualize → Investigate → Evaluate**.
+
+ 1. **Define** — Frame the question. Start from an alert, SLO budget burn, or user report.
+-2. **Visualize** — Run a query to see the shape of the problem (HEATMAP, COUNT, P99).
+-3. **Investigate** — Narrow down with BubbleUp (automated outlier-vs-baseline comparison
+-   across all dimensions) and trace analysis.
+-4. **Evaluate** — Confirm the hypothesis by querying with and without the suspected cause.
++2. **Visualize** — Use a heatmap, count, or p99 latency to see the shape of the problem.
++3. **Investigate** — Compare attribute distributions across outliers and a baseline,
++   then drill into representative traces.
++4. **Evaluate** — Test the hypothesis by comparing results with and without the suspected factor.
+
+-Then loop — each answer raises new questions. BubbleUp automates steps 2-3 by comparing
+-distributions across every column, but it only works if events have enough dimensions
+-to diff on.
+-
+-For the structured workflow that implements this loop with Honeycomb's tools, see the
+-**production-investigation** skill.
++Then loop — each answer raises new questions. For the structured workflow, see
++**production-investigation**.
+
+ ## Instrumentation Connects to Investigation
+
+-Every attribute on a span is a dimension BubbleUp can use to find root causes. The
+-attributes that matter most during incidents answer three questions:
++Span attributes provide dimensions to compare during an investigation. The attributes
++that matter most during incidents answer three questions:
+
+ - **Who is affected?** — user, tenant, account tier, region
+@@ -100,11 +92,8 @@
+ - **Where is the bottleneck?** — business operation spans, timing breakdowns, cache state
+
+-Instrument for the questions you'll ask at 3am, not for completeness. If BubbleUp
+-returns nothing useful during an investigation, the issue is usually an instrumentation
+-gap — add the missing dimensions and try again.
++Instrument for the questions you'll ask at 3am, not for completeness. If comparing
++outliers with a baseline reveals nothing useful, check for missing dimensions.
+
+-For the complete attribute catalog, see
+-`${CLAUDE_PLUGIN_ROOT}/skills/otel-instrumentation/references/wide-event-attributes.md`.
+-For SDK guidance on adding attributes, see the **otel-instrumentation** skill.
++For the attribute catalog and SDK guidance on adding attributes, see **otel-instrumentation**.
+
+ ## Instrumentation as a Development Practice
+@@ -119,8 +108,7 @@
+
+ ### Reference Files
+-- **`${CLAUDE_PLUGIN_ROOT}/skills/observability-fundamentals/references/events-vs-metrics-vs-logs.md`** — Code examples: same operation as event, metric, and log
++- [Events vs Metrics vs Logs](references/events-vs-metrics-vs-logs.md) — Code examples: same operation as event, metric, and log
+
+ ### Cross-References
+ - For SDK setup and custom instrumentation: **otel-instrumentation** skill
+ - For the investigation workflow implementing the core analysis loop: **production-investigation** skill
+-- For autonomous instrumentation gap analysis: **instrumentation-advisor** agent
+--- a/honeycomb/skills/observability-fundamentals/references/events-vs-metrics-vs-logs.md
++++ b/honeycomb/skills/observability-fundamentals/references/events-vs-metrics-vs-logs.md
+@@ -2,5 +2,5 @@
+
+ This reference shows the same operation — processing an HTTP checkout request — instrumented
+-three ways. The instrumentation effort is roughly equivalent; the analytical power is not.
++three ways. The snippets are illustrative; each signal preserves different information.
+
+ ## The Operation
+@@ -27,5 +27,5 @@
+         attribute.Float64("cart.total", cart.Total),
+         attribute.Int("cart.item_count", len(cart.Items)),
+-        attribute.String("payment.provider", "stripe"),
++        attribute.String("payment.provider", "provider_a"),
+         attribute.Bool("feature.new_checkout_flow", isNewFlow(r)),
+     )
+@@ -51,5 +51,5 @@
+     span.set_attribute("cart.total", cart.total)
+     span.set_attribute("cart.item_count", len(cart.items))
+-    span.set_attribute("payment.provider", "stripe")
++    span.set_attribute("payment.provider", "provider_a")
+     span.set_attribute("feature.new_checkout_flow", is_new_flow(request))
+
+@@ -73,5 +73,5 @@
+     span.setAttribute("cart.total", cart.total);
+     span.setAttribute("cart.item_count", cart.items.length);
+-    span.setAttribute("payment.provider", "stripe");
++    span.setAttribute("payment.provider", "provider_a");
+     span.setAttribute("feature.new_checkout_flow", isNewFlow(req));
+
+@@ -92,13 +92,15 @@
+ ### What you can query
+
+-From this single event, at any time in the future, without changing code:
++If your backend retains the spans and supports these attributes, ask questions like
++these without changing code. The notation is illustrative; `duration_ms` denotes
++elapsed time from span start to end.
+
+ - `P99(duration_ms) GROUP BY tenant.name` — which tenant is slow?
+ - `COUNT WHERE checkout.success = false GROUP BY error.type` — what errors are failing checkouts?
+ - `HEATMAP(duration_ms) WHERE user.id = "abc123"` — what's this user's experience?
+-- `AVG(cart.total) WHERE checkout.success = true GROUP BY plan.tier` — revenue by tier
++- `AVG(cart.total) WHERE checkout.success = true GROUP BY plan.tier` — average cart value by tier
+ - `COUNT GROUP BY deployment.version, checkout.success` — did the new deploy break checkouts?
+-- **BubbleUp**: select the slow region → BubbleUp automatically finds that `deployment.version=2.3.1`
+-  AND `feature.new_checkout_flow=true` AND `tenant.name=acme` are overrepresented in slow requests
++- Compare slow requests with a baseline: are `deployment.version=2.3.1`,
++  `feature.new_checkout_flow=true`, or `tenant.name=acme` overrepresented?
+
+ ## As Metrics
+@@ -126,5 +128,5 @@
+         status = "failure"
+     }
+-    checkoutTotal.WithLabelValues(status, "stripe").Inc()
++    checkoutTotal.WithLabelValues(status, "provider_a").Inc()
+     checkoutDuration.WithLabelValues(status).Observe(duration)
+ }
+@@ -133,23 +135,20 @@
+ ### What you can query
+
+-- `rate(checkout_total{status="failure"})` — are errors increasing?
+-- `histogram_quantile(0.99, checkout_duration_seconds)` — P99 latency
++- Failures per second from the `checkout_total` counter filtered to `status="failure"` — are errors increasing?
++- Estimated p99 latency from the `checkout_duration_seconds` histogram
+
+ ### What you can't query
+
+ - Which user is affected? (no `user.id` label — too many unique values)
+-- Which tenant? (could add, but each new label dimension multiplies time series)
+-- Is the new checkout flow causing this? (can't add `feature.new_checkout_flow` without
+-  doubling time series count)
+-- What's the cart value for failed checkouts? (histograms can't carry additional context)
+-- **BubbleUp equivalent**: not possible. You'd need to pre-define every comparison.
++- Which tenant? (could add a label, but it may increase the time series count)
++- Are failures more frequent in the new checkout flow? (no feature flag label; recording
++  both flag values for every existing label combination would double the series count)
++- What's the cart value for failed checkouts? (the histogram only records duration)
+
+ ### The cardinality trap
+
+-Adding `user.id` as a Prometheus label with 100,000 users creates 100,000 time series
+-*per metric*. With 10 metrics, that's 1 million time series. Add `tenant.name` (1,000
+-values) and it's 100 million. This is the curse of dimensionality — the reason metrics
+-systems force you to keep labels low-cardinality, which strips away the context you need
+-most during incidents.
++Each distinct label combination can create a separate time series. Adding `user.id`
++with 100,000 observed users can create 100,000 series for one metric even before
++counting other labels. Reserving such fields for spans or logs avoids that series growth.
+
+ ## As Logs
+@@ -183,12 +182,10 @@
+ ### What's harder or impossible
+
+-- **Aggregation**: P99 latency across all checkouts requires scanning every log line.
+-  Log backends that support this are essentially reinventing column stores.
+-- **BubbleUp equivalent**: No log backend automatically compares distributions across
+-  all fields to find differentiators. You'd manually query each field one at a time.
+-- **Correlation across services**: Logs from different services aren't automatically
+-  linked. You need to add and propagate a correlation ID (which is what trace context is).
+-- **Sampling-aware counts**: If you sample logs, counts are off. OTel spans carry
+-  sampling rate metadata so Honeycomb can adjust automatically.
++- **Aggregation and cohort comparison**: Support and cost depend on the backend and
++  which structured fields are available.
++- **Correlation across services**: Include propagated trace context or other correlation
++  IDs to link records from different services.
++- **Sampling-aware counts**: Counts of sampled logs or spans describe the retained records.
++  Estimating total volume requires knowing how the records were sampled.
+
+ ## Summary
+@@ -196,13 +193,12 @@
+ | Capability | Structured Event (Span) | Metric | Structured Log |
+ |---|---|---|---|
+-| High-cardinality fields (user.id) | Native, zero cost | Cardinality explosion | Possible but hard to aggregate |
+-| Aggregate queries (P99, COUNT) | Native | Native | Expensive full scan |
+-| Arbitrary GROUP BY at query time | Any attribute | Only pre-defined labels | Limited by backend |
+-| BubbleUp (auto-diff outliers) | Native | Not possible | Not possible |
+-| Cross-service correlation | Trace context | Manual | Manual correlation IDs |
++| High-cardinality fields (user.id) | Span attribute | More time series when added as a label | Structured field |
++| Aggregate queries (P99, COUNT) | Depends on backend | Counters and histograms | Depends on backend |
++| Grouping at query time | Queryable attributes | Recorded labels | Queryable fields |
++| Outlier vs baseline comparison | By queryable attributes | By recorded labels | By queryable fields |
++| Cross-service correlation | Trace context | Trace exemplars where supported | Trace context or correlation IDs |
+ | Duration tracking | Built in (span start/end) | Manual histogram | Manual timestamps |
+-| Sampling-aware | Automatic adjustment | N/A | Manual or absent |
+-
+-The takeaway: the same `span.SetAttribute("user.id", userID)` call that produces a
+-structured event could instead be a metric label (cardinality bomb) or a log field
+-(hard to aggregate). Same effort, vastly different analytical power.
++| Sampling-aware counts | Requires sampling information | No adjustment if unsampled | Requires sampling information |
++
++The same `user.id` can be a span attribute, a metric label, or a structured log field.
++That choice affects which questions you can answer later and at what cost.

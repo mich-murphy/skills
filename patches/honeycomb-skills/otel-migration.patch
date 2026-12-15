@@ -1,0 +1,258 @@
+Description: Make otel-migration portable across Pi installations and telemetry backends
+Forwarded: not-needed
+Last-Update: 2026-12-16
+--- a/honeycomb/skills/otel-migration/SKILL.md
++++ b/honeycomb/skills/otel-migration/SKILL.md
+@@ -11,5 +11,5 @@
+   context gotcha", "keep existing logging working with OTel", "add OTel without breaking
+   Prometheus", "bridge existing metrics", "coexist with existing monitoring". For greenfield
+-  instrumentation use otel-instrumentation; for Beelines use beeline-migration.
++  instrumentation use otel-instrumentation.
+ metadata:
+   version: "1.0.0"
+@@ -21,6 +21,5 @@
+ Guide for retrofitting OpenTelemetry into an existing, uninstrumented application. This covers
+ the phased migration approach, context propagation refactoring, logging and metrics bridges, and
+-verification. This is distinct from greenfield OTel setup (see otel-instrumentation skill) and
+-Beeline-specific migration (see beeline-migration skill).
++verification. This is distinct from greenfield OTel setup (see otel-instrumentation skill).
+
+ ## When to Use This Skill
+@@ -33,6 +32,4 @@
+
+ For greenfield OTel setup, use the `otel-instrumentation` skill instead.
+-For Beeline-to-OTel migration, use the `beeline-migration` skill instead.
+-For understanding *why* to instrument, see the `observability-fundamentals` skill.
+
+ ## Migration Phases
+@@ -47,10 +44,10 @@
+
+ **Key guidance:**
+-- SDK init must happen *before* any application code that might create spans — one of the first
+-  things in your entry point, before config loading or storage initialization
++- Load SDK configuration first, then initialize the SDK before any application code that might
++  create spans, such as storage initialization
+ - Shutdown ordering matters: flush traces, then metrics, then logs. Use a timeout (10-30s)
+ - If init fails, the application should still work — log the error and continue without telemetry
+ - For language-specific SDK setup, consult
+-  `${CLAUDE_PLUGIN_ROOT}/skills/otel-instrumentation/references/sdk-setup-by-language.md`
++  `../otel-instrumentation/references/sdk-setup-by-language.md`
+
+ ### Phase 2: HTTP Middleware (Auto-Instrumentation)
+@@ -61,5 +58,5 @@
+ **Critical:** Different frameworks expose the OTel-enriched context differently. This is the #1
+ source of silent trace breaks. Consult
+-`${CLAUDE_PLUGIN_ROOT}/skills/otel-migration/references/framework-middleware.md` for
++`references/framework-middleware.md` for
+ framework-specific details.
+
+@@ -94,5 +91,5 @@
+
+ For language-specific patterns and code examples, consult
+-`${CLAUDE_PLUGIN_ROOT}/skills/otel-migration/references/context-propagation-patterns.md`.
++`references/context-propagation-patterns.md`.
+
+ ### Phase 4: Custom Spans
+@@ -103,9 +100,9 @@
+ 1. **Start with I/O boundaries** — database calls, external HTTP calls, cache operations
+ 2. **Then add business logic** — operations that explain *why* time is spent
+-3. **Add attributes liberally** — every piece of context makes BubbleUp useful during investigations
++3. **Add relevant attributes** — capture context that helps compare and explain outlier requests
+ 4. **Record outcomes on spans** — result status, error count, duration as attributes
+
+ For attribute naming and span creation patterns, consult
+-`${CLAUDE_PLUGIN_ROOT}/skills/otel-instrumentation/references/custom-instrumentation.md`.
++`../otel-instrumentation/references/custom-instrumentation.md`.
+
+ ### Phase 5: Logging Migration
+@@ -122,5 +119,5 @@
+
+ For language-specific logging bridges and the multi-handler pattern, consult
+-`${CLAUDE_PLUGIN_ROOT}/skills/otel-migration/references/bridge-libraries.md`.
++`references/bridge-libraries.md`.
+
+ ### Phase 6: Metrics Bridge
+@@ -138,23 +135,19 @@
+
+ For language-specific metrics bridges, consult
+-`${CLAUDE_PLUGIN_ROOT}/skills/otel-migration/references/bridge-libraries.md`.
++`references/bridge-libraries.md`.
+
+ ## Verification
+
+ After each phase, verify that instrumentation is correct and complete. Consult
+-`${CLAUDE_PLUGIN_ROOT}/skills/otel-migration/references/verification-checklist.md` for the
+-full checklist and query patterns.
++`references/verification-checklist.md` for the full checklist.
+
+-To verify locally without a Honeycomb account, use the bundled collector script to capture
+-spans as debug output and NDJSON. Consult
+-`${CLAUDE_PLUGIN_ROOT}/skills/otel-instrumentation/references/local-collector-debug-test.md` for usage, and
+-`${CLAUDE_PLUGIN_ROOT}/scripts/start-collector.sh` for the full script.
+-
+-For Honeycomb-specific verification queries, also consult the `query-patterns` skill.
++To verify traces locally without a backend, send a real application request and inspect
++its spans in the Collector's debug output. Follow
++`../otel-instrumentation/references/local-collector-debug-test.md` for setup.
+
+ ## Common Pitfalls
+
+ For a catalog of common mistakes and how to avoid them, consult
+-`${CLAUDE_PLUGIN_ROOT}/skills/otel-migration/references/migration-pitfalls.md`.
++`references/migration-pitfalls.md`.
+
+ ## Real-World Calibration
+--- a/honeycomb/skills/otel-migration/references/bridge-libraries.md
++++ b/honeycomb/skills/otel-migration/references/bridge-libraries.md
+@@ -285,13 +285,13 @@
+ exporters:
+   otlp:
+-    endpoint: "https://api.honeycomb.io:443"
+-    headers:
+-      x-honeycomb-team: "YOUR_API_KEY"
+-
+-pipelines:
+-  metrics:
+-    receivers: [prometheus]
+-    exporters: [otlp]
+-```
+-
++    endpoint: "otlp-receiver.example.com:4317"
++
++service:
++  pipelines:
++    metrics:
++      receivers: [prometheus]
++      exporters: [otlp]
++```
++
++Use your receiver’s OTLP/gRPC address and configure TLS or authentication as required.
+ This approach requires no code changes — just a Collector configuration.
+--- a/honeycomb/skills/otel-migration/references/migration-pitfalls.md
++++ b/honeycomb/skills/otel-migration/references/migration-pitfalls.md
+@@ -11,8 +11,8 @@
+
+ There is no error, no warning. Your code works fine, you just get disconnected traces.
+-Always verify with a trace waterfall view after each migration phase.
+-
+-**How to detect:** Query for spans where `trace.parent_id` does not exist. If most of your
+-spans are root spans, context is breaking somewhere.
++Verify traces after each migration phase with your trace viewer or local Collector output.
++
++**How to detect:** Inspect spans from a known request. If spans that should be children
++have no parent span ID or use a different trace ID, check context propagation.
+
+ ## 2. Wrong Framework Context Accessor
+--- a/honeycomb/skills/otel-migration/references/verification-checklist.md
++++ b/honeycomb/skills/otel-migration/references/verification-checklist.md
+@@ -3,26 +3,19 @@
+ After completing each migration phase, verify that instrumentation is correct and complete.
+ Silent failures are the norm in OTel migration — code compiles and runs correctly, but traces
+-are disconnected, attributes are missing, or telemetry is dropped. Always verify with your
+-tracing backend. If you do not have a Honeycomb account yet or want to verify locally before
+-sending data upstream, run a local OTel Collector and inspect its debug output and NDJSON log
+-file — see `${CLAUDE_PLUGIN_ROOT}/skills/otel-instrumentation/references/local-collector-debug-test.md` for setup and `jq` inspection commands.
++are disconnected, attributes are missing, or telemetry is dropped. Verify real requests in
++an available backend or inspect a local OTel Collector's debug output. The
++[local Collector guide](../../otel-instrumentation/references/local-collector-debug-test.md)
++sets up traces only; to verify logs or metrics locally, configure a pipeline for each signal.
+
+ ## 1. Traces Exist and Are Connected
+
+-Query your tracing backend for your service name. Check that:
++Filter by `service.name` and inspect one or more traces from known requests. Check that:
+
+-- Spans have `parent_id` fields (not all root spans)
++- Internal spans share the trace ID of their parent and point to the expected parent span ID
+ - Trace waterfall view shows a tree structure, not a flat list of disconnected spans
+ - The span count per trace is reasonable (not all single-span traces)
+
+-**In Honeycomb:**
+-```
+-VISUALIZE: COUNT
+-WHERE: service.name = "your-service"
+-GROUP BY: trace.parent_id EXISTS
+-```
+-
+-If most spans lack a `parent_id`, context isn't propagating from your entry points to
+-downstream operations.
++An entry span can legitimately have no parent. If spans you expect to be children are
++instead roots, check context propagation from the entry point to those operations.
+
+ ## 2. Trace Structure Matches Expectations
+@@ -44,5 +37,5 @@
+
+ Context isn't propagating from the HTTP handler to the database layer. Common causes:
+-- Using the wrong context accessor for your framework (see framework-middleware.md)
++- Using the wrong context accessor for your framework (see [framework middleware](framework-middleware.md))
+ - Not passing context through function calls (Go)
+ - Thread pool context loss (Java, Python, Ruby)
+@@ -51,5 +44,5 @@
+ ## 3. Attributes Are Present
+
+-Click into a span and verify:
++Inspect a span and verify:
+
+ - **Auto-instrumented attributes** are present: `http.method`, `http.route`,
+@@ -58,24 +51,11 @@
+ - **Semantic convention** attributes use standard names (not custom variants of standard fields)
+
+-**In Honeycomb:**
+-```
+-VISUALIZE: COUNT
+-WHERE: service.name = "your-service"
+-GROUP BY: http.route
+-```
+-
+-If `http.route` is empty or missing, the framework middleware may not be installed correctly.
++Check that known requests have the expected `http.route`; group by route if your backend
++supports it. If routes are missing for matched requests, check the middleware configuration.
+
+ ## 4. Span Status Is Set Correctly
+
+-Verify that error spans have `span.status = ERROR`:
+-
+-```
+-VISUALIZE: COUNT
+-WHERE: service.name = "your-service" AND status_code = 2
+-```
+-
+-(`status_code = 2` is `ERROR` in OTel). If errors occur but no spans have error status,
+-check that your code calls `span.SetStatus(codes.Error, message)` (Go) or equivalent.
++Exercise a known failure and verify that the failed operation's span status is `ERROR`.
++If it isn't, check that your code calls `span.SetStatus(codes.Error, message)` (Go) or equivalent.
+
+ ## 5. Metrics Are Arriving
+@@ -88,7 +68,6 @@
+   stripped or with `_` to `.` conversion depending on your backend's metric naming rules
+
+-**In Honeycomb:**
+-Prometheus metrics may appear in an `unknown_metrics` dataset if dataset routing is not
+-configured. Check both your service dataset and `unknown_metrics`.
++If metrics are missing, check the bridge or scrape configuration and the metrics pipeline
++from receiver to exporter.
+
+ ## 6. Logs Are Correlated
+@@ -100,13 +79,6 @@
+ - Check that log severity levels map correctly (e.g., `slog.Error` → `SEVERITY_NUMBER >= 17`)
+
+-**In Honeycomb:**
+-```
+-VISUALIZE: COUNT
+-WHERE: service.name = "your-service" AND trace.trace_id EXISTS
+-GROUP BY: SeverityText
+-```
+-
+-If `trace.trace_id` is missing from logs, the logging bridge is either not installed or the
+-log statement is executing outside of a span context.
++If a log emitted during a traced request has no trace or span ID, check that the logging
++bridge receives the active span context.
+
+ ## 7. Shutdown Is Clean
+@@ -137,5 +109,5 @@
+ - [ ] Every HTTP request produces a span automatically
+ - [ ] HTTP spans have standard attributes (method, route, status code)
+-- [ ] No orphaned root spans from HTTP requests
++- [ ] Request child spans are not orphaned roots
+
+ ### After Phase 3 (Context Propagation)
