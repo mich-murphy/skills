@@ -5,8 +5,6 @@ description: "Hold the evidence behind every claim of finished work, measurement
 
 # Evidence
 
-The user decides from what you show. Show what happened on the real thing, with nothing rounded up. A claim you can't back is a guess, so label it as one.
-
 ## Back every claim
 
 - Check the real artifact: run the feature, read the actual value, inspect the diff, look at the target host. These prove nothing alone: an exit code, green CI, a merge, a deploy, a log line, a passing health check, a file that exists, the name of a dry-run mode, a subagent's summary, and your memory of the docs.

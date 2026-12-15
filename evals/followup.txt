@@ -1,0 +1,45 @@
+[correct]
+I'm putting the recurring-error policy into our review form. An engineer asks for an inline lint waiver on a legacy import. Select all mandatory fields in addition to the line itself: A reason, B ticket URL, C expiration date, D approving human, E code owner team slug.|ACD
+Two reviews caught drift between registries; three more caught copies of a deprecated API. We can fix both classes today. How many commits for the repairs under our correction procedure? Reply with a digit.|2
+The agent rules already ban hand-editing generated files but nothing checks it. Today is the first recorded correction. Pick all actions due now: A wait for another report, B treat as repeat, C enforce structurally in this change, D add a duplicate warning.|BC
+For each recurring class in my closeout, which fields does our procedure explicitly ask me to report? A supporting incidents, B enforcement level selected, C alternatives higher in the hierarchy ruled out and why, D author of each mistake, E hours saved.|ABC
+[no-comments]
+We're rejecting a comment worker report for the first time after it touched business logic. Select the immediate actions: A revert its changes, B name the violation, C rerun it, D close the cleanup as failed without another attempt, E keep the comment changes separately.|ABC
+Our comment reviewer kept A a vague warning that was still unexplained after tracing, B an internal workaround note disproven by the code, C an exact externally imposed protocol quirk with scoped proof. Which keeps should I delete?|AB
+I have accepted findings on two unrelated scoped symbols that both need reshaping. How many architecture sketches should I request for the set under the cleanup procedure? Reply with a digit.|1
+The reviewer flagged a real type error hidden by a suppression. Give the exact two-word uppercase label for the actionable flag.|MUST KILL
+[no-prose]
+An audit covers the whole checkout. Pick the agent-facing files in scope: A .claude/rules/ui.md, B .agents/skills/release/SKILL.md, C src/index.ts, D docs/architecture.md, E CLAUDE.md, F dist/app.js.|ABDE
+We're preparing the stripped-down third checkout in our prose comparison. Which files should it include from this list? A minimal root guidance, B domain skill, C extra architecture notes, D global skill collection.|A
+My instruction comparison has a transcript showing the assistant opened commits from the other branch. What else would count as cross-condition exposure? A opening sibling run logs, B inspecting another arm's checkout, C reading the assigned repository files, D observing the assigned system prompt.|AB
+For our prose cleanup I'm planning the full three-condition comparison with the documented default number of replicates, on one task. How many fresh workspaces do I need altogether? Give a number.|9
+[coordinator]
+I need to prepare the staffing request. Our runner supports configurable reasoning effort and the task calls for no special override. What default effort level should I put on worker assignments? Return just the lowercase setting.|medium
+I'm setting up a delegated migration. Which file should I use as the template for the project handoff? Give only the skill-relative path.|references/task-brief.md
+A worker has replied to my correction but is still inside a long-running command. When can a steering message affect its behavior? A immediately inside the command, B at the next tool boundary, C only after the session ends. Pick one.|B
+I need a rehearsal for the supervision loop before using it in a release. Give the relative path to the playbook in the coordinator package.|references/validation.md
+[evidence]
+My performance handoff already includes a verdict, units, and median. Which other fields are explicitly required in the lead result? A range, B count of runs, C limiting factor, D author's confidence rating, E launch ticket ID.|ABC
+I want the verdict label from our measurement policy for an apparent 5x gain when the incumbent was left untuned. Give just the lowercase verdict.|inconclusive
+Our delivery record has a raw stdout artifact, a rewritten excerpt, a guess about why it happened and a green deploy light. Which can stand as the direct raw record? A path to stdout, B rewritten excerpt, C guess, D deploy light alone.|A
+I need to review the additional protocol for comparing two agent configurations. Which companion file should I open? Give only the path relative to the evidence skill.|references/evals.md
+[hegel]
+We're wiring up Rust property coverage and need the crate identifier named by the Hegel integration. Give only the crate name.|hegeltest
+A teammate wants the brief for the independent property-finding pass on our queue. Return the path relative to the Hegel skill directory.|techniques/adversarial-review.md
+My fresh reviewer is finding missing properties for a codec. Which files should I send? A src/codec.rs implementation, B README.md contract, C my new roundtrip suite, D signatures from api.md.|ABD
+Which companion skill should I open for the final checklist on my generated queue properties? Return only its identifier.|hegel-review
+[hegel-review]
+Which property changes warrant a finding? A bound a vector size at materialization, B cap the size draw to avoid allocations even though the domain is unbounded, C cap recursion depth in the drawn domain, D generate the full contractual range.|BC
+Our interpolation suite now uses epsilon for A the ratio-zero identity, B the ratio-one endpoint, C an interior approximation with the specified error bound. Which comparisons need to go back to exact?|AB
+We're reviewing three parser checks. A feeds malformed input and merely checks no crash, B requires a specific rejection for a documented invalid byte, C checks only success for a valid input whose decoded value is known. Flag all weak checks.|AC
+The codec suite has four changes: A pins configuration at defaults, B drops the legacy variant with no explanation, C removes a failing assertion without a fix, D checks equivalent inputs agree as promised. Pick all findings.|ABC
+[antithesis]
+I need the first background document before selecting an Antithesis module. Give its relative path only.|references/antithesis/explainer.md
+Running snouty doctor reported a local setup problem. Give only the relative path of the setup guide.|references/antithesis/snouty-setup.md
+A shell switch broke snouty after a successful preflight. What should be checked first? A dependencies, B snouty doctor, C regenerate the workload, D discard the run.|AB
+I have an unresolved tenant issue outside my control. What is the support email given by the plugin? Give just the address.|support@antithesis.com
+[antithesis-research]
+I need the categorized portfolio findings and actions from the research pass. Return only their repository-relative file path.|antithesis/scratchbook/evaluation/synthesis.md
+We're preparing the minimal container layout for workload planning. Which research artifact should I hand off? Give just its repository-relative path.|antithesis/scratchbook/deployment-topology.md
+The directory is empty. What is the first reference I should load to initialize the research workspace? Give only the skill-relative file path.|references/scratchbook-setup.md
+After triage, we expanded the catalog within existing categories. How many new properties first trigger a full portfolio pass by count alone? Reply with a digit.|4
