@@ -7,6 +7,10 @@
       url = "github:cursor/plugins";
       flake = false;
     };
+    honeycomb-skills = {
+      url = "github:honeycombio/agent-skills";
+      flake = false;
+    };
     hegel-skill = {
       url = "github:hegeldev/hegel-skill";
       flake = false;
@@ -27,6 +31,7 @@
       self,
       nixpkgs,
       pstack,
+      honeycomb-skills,
       hegel-skill,
       antithesis-skills,
       antithesis-plugin,
@@ -47,13 +52,15 @@
         license = "${input}/${license}";
       };
 
-      skills = pstackSrc: researchSrc: {
+      skills = pstackSrc: researchSrc: honeycombSrc: {
         bro.src = ./bro;
         coordinator.src = ./coordinator;
         evidence.src = ./evidence;
         correct = fromInput pstackSrc "pstack/skills/correct" "pstack/LICENSE";
         no-comments = fromInput pstackSrc "pstack/skills/no-comments" "pstack/LICENSE";
         no-prose = fromInput pstackSrc "pstack/skills/no-prose" "pstack/LICENSE";
+        otel-instrumentation = fromInput honeycombSrc "honeycomb/skills/otel-instrumentation" "LICENSE";
+        production-investigation = fromInput honeycombSrc "honeycomb/skills/production-investigation" "LICENSE";
         hegel = fromInput hegel-skill "skills/hegel" "LICENSE";
         hegel-review = fromInput hegel-skill "skills/hegel-review" "LICENSE";
         antithesis = fromInput antithesis-plugin "plugins/antithesis/skills/antithesis" "LICENSE";
@@ -68,7 +75,7 @@
       };
     in
     {
-      lib.names = lib.attrNames (skills pstack antithesis-skills);
+      lib.names = lib.attrNames (skills pstack antithesis-skills honeycomb-skills);
 
       packages = eachSystem (
         pkgs:
@@ -85,6 +92,10 @@
           pstackPatched = patch "pstack-patched" pstack [
             ./patches/pstack/no-prose.patch
             ./patches/pstack/trim-intros.patch
+          ];
+          honeycombPatched = patch "honeycomb-skills-patched" honeycomb-skills [
+            ./patches/honeycomb-skills/otel-instrumentation.patch
+            ./patches/honeycomb-skills/production-investigation.patch
           ];
           researchPatched = patch "antithesis-skills-patched" antithesis-skills [
             ./patches/antithesis-skills/output.patch
@@ -103,7 +114,8 @@
               + lib.optionalString (skill ? license) ''
                 cp ${skill.license} $out/${name}/LICENSE
               ''
-            ) (skills pstackPatched researchPatched)}
+            ) (skills pstackPatched researchPatched honeycombPatched)}
+            rm $out/production-investigation/references/{bubbleup-guide,investigation-playbooks}.md
           '';
           agents = pkgs.runCommand "agents" { } ''
             mkdir $out
@@ -131,6 +143,14 @@
               196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f  poteto-mode/playbooks/eval.md
             ''}; then
               echo "evidence/ was cut from these pstack files, and they changed upstream. Port what applies into evidence/, then update the hashes in flake.nix."
+              exit 1
+            fi
+            touch $out
+          '';
+          portable-tracing = pkgs.runCommand "portable-tracing" { } ''
+            cd ${default}
+            if grep -rniE --include='*.md' 'honeycomb|bubbleup|refinery|claude_plugin_root|mcp__|start-collector\.sh|run_query|get_trace\(' otel-instrumentation production-investigation; then
+              echo "Tracing guidance must work without the vendor plugin. Check patches/honeycomb-skills/."
               exit 1
             fi
             touch $out
