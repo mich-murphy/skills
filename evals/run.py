@@ -58,7 +58,7 @@ def variant(root, name, arm):
 
 def cases(suite='cases'):
     result = {}
-    source = 'otel/cases.txt' if suite == 'otel' else suite + '.txt'
+    source = {'otel': 'otel/cases.txt', 'pressure': 'otel/pressure.txt'}.get(suite, suite + '.txt')
     for line in (HERE / source).read_text().splitlines():
         if line.startswith('['):
             name = line[1:-1]
@@ -74,7 +74,7 @@ def cases(suite='cases'):
         names = {key for key in names if 'bombadil' not in key}
     elif suite == 'review':
         names = {'hegel-review'}
-    elif suite == 'otel':
+    elif suite in ('otel', 'pressure'):
         names = set(OTEL_CUTS)
     size = {'followup': 4, 'otel': 12}.get(suite, 6)
     assert result.keys() == names and all(len(v) == size for v in result.values())
@@ -161,7 +161,7 @@ if __name__ == '__main__':
     parser.add_argument('package', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--pilot', action='store_true')
-    parser.add_argument('--suite', choices=['cases', 'followup', 'review', 'otel'], default='cases')
+    parser.add_argument('--suite', choices=['cases', 'followup', 'review', 'otel', 'pressure'], default='cases')
     args = parser.parse_args()
     plan = list(jobs(args.package, args.pilot, args.suite))
     collect(plan, args.pilot, args.out)

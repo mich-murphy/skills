@@ -50,9 +50,9 @@ def summarize(scores, tasks, arms, trials):
 
 if __name__ == '__main__':
     root = Path(sys.argv[1])
-    suites = ('otel',) if sys.argv[2:] == ['otel'] else ('cases', 'followup', 'review')
+    suites = ('otel', 'pressure') if sys.argv[2:] == ['otel'] else ('cases', 'followup', 'review')
     for suite in suites:
-        prefix = {'cases': '', 'otel': 'otel/'}.get(suite, suite + '-')
+        prefix = {'cases': '', 'otel': 'otel/', 'pressure': 'otel/pressure-'}.get(suite, suite + '-')
         for pilot, file in [(True, 'pilot.jsonl'), (False, 'trials.jsonl')]:
             scores = verify(HERE / (prefix + file), list(jobs(root, pilot, suite)), pilot)
             print(f'{prefix}{file}: {sum(scores.values())}/{len(scores)} assigned passed.\n')

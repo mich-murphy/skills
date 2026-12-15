@@ -16,6 +16,10 @@ Use the [existing protocol](../README.md) and runner: hosted GPT-6.2-sol, Pi 1.1
 
 Only `trim` is eligible to ship. Require zero lost full passes, all targeted arithmetic or confirmation-bias probes correct, and a majority advantage for full over none or minus on two distinct tasks. Additionally require either demonstrably incorrect text or duplicated instructions whose actions remain explicit. Do not drop unique operational safeguards, even at ceiling. No pooling with the earlier twelve skills. This measures loaded decisions, not reference reading or completed incidents. Check Pi commands and local trace delivery separately.
 
+## Pressure follow-up
+
+The main pilot saturated, and in the first partial main results, most differences were on names, paths or step numbers. Before new runs, register `pressure.txt` as a separate regression check: six additional decisions per skill, including misleading sampling denominators, log promotion, an overconfident incident lead and confounded releases. Same arms, harness, one pilot per case, three scored repeats, grader, and no exclusions. Keep this set separate: any lost full pass or missed arithmetic or verification case vetoes the corresponding cut; it cannot rescue a rejected main result. Stop after this check.
+
 ## Replay
 
 ```sh
@@ -24,7 +28,9 @@ git archive 7d9d817 | tar -x -C "$tmp"
 base=$(nix build --no-link --print-out-paths --no-write-lock-file "path:$tmp#default")
 python3 -B evals/run.py "$base" "$tmp/pilot.jsonl" --suite otel --pilot
 python3 -B evals/run.py "$base" "$tmp/trials.jsonl" --suite otel
+python3 -B evals/run.py "$base" "$tmp/pressure-pilot.jsonl" --suite pressure --pilot
+python3 -B evals/run.py "$base" "$tmp/pressure-trials.jsonl" --suite pressure
 python3 -B evals/report.py "$base" otel
 ```
 
-The report command checks the archived replies. To score new replies instead, copy `evals/{run,report}.py` to a temporary directory with `otel/{cases.txt,pilot.jsonl,trials.jsonl}` beneath it and run that copy of `report.py`.
+The report command checks the archived replies. To score new replies instead, copy `evals/{run,report}.py` to a temporary directory with the `otel/` case files and four results JSONL files beneath it and run that copy of `report.py`.
