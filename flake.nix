@@ -47,7 +47,7 @@
         license = "${input}/${license}";
       };
 
-      skills = pstackSrc: {
+      skills = pstackSrc: researchSrc: {
         bro.src = ./bro;
         coordinator.src = ./coordinator;
         evidence.src = ./evidence;
@@ -57,7 +57,7 @@
         hegel = fromInput hegel-skill "skills/hegel" "LICENSE";
         hegel-review = fromInput hegel-skill "skills/hegel-review" "LICENSE";
         antithesis = fromInput antithesis-plugin "plugins/antithesis/skills/antithesis" "LICENSE";
-        antithesis-research = fromInput antithesis-skills "antithesis-research" "LICENSE";
+        antithesis-research = fromInput researchSrc "antithesis-research" "LICENSE";
         fuzzing-with-bombadil = fromInput bombadil ".agents/skills/fuzzing-with-bombadil" "LICENCE";
         investigating-bombadil-failures =
           fromInput bombadil ".agents/skills/investigating-bombadil-failures"
@@ -68,20 +68,27 @@
       };
     in
     {
-      lib.names = lib.attrNames (skills pstack);
+      lib.names = lib.attrNames (skills pstack antithesis-skills);
 
       packages = eachSystem (
         pkgs:
         let
-          pstackPatched = pkgs.applyPatches {
-            name = "pstack-patched";
-            src = pstack;
-            patches = [ ./patches/pstack/no-prose.patch ];
-            patchFlags = [
-              "-p1"
-              "--fuzz=0"
-            ];
-          };
+          patch =
+            name: src: patches:
+            pkgs.applyPatches {
+              inherit name src patches;
+              patchFlags = [
+                "-p1"
+                "--fuzz=0"
+              ];
+            };
+          pstackPatched = patch "pstack-patched" pstack [
+            ./patches/pstack/no-prose.patch
+            ./patches/pstack/trim-intros.patch
+          ];
+          researchPatched = patch "antithesis-skills-patched" antithesis-skills [
+            ./patches/antithesis-skills/output.patch
+          ];
         in
         {
           default = pkgs.runCommand "skills" { } ''
@@ -96,7 +103,7 @@
               + lib.optionalString (skill ? license) ''
                 cp ${skill.license} $out/${name}/LICENSE
               ''
-            ) (skills pstackPatched)}
+            ) (skills pstackPatched researchPatched)}
           '';
           agents = pkgs.runCommand "agents" { } ''
             mkdir $out

@@ -1,6 +1,6 @@
 # Which instructions earn their place?
 
-Registration for `caa7657`. The request is to ablate “as much as is justified for each of the skills” while tracking upstream. This screen asks which parts of a **loaded** skill change the model's next decision. It cannot measure invocation, reference reading, actual delegation, code quality, live campaigns, or success over a whole session. No agent receives tools, a working checkout, sibling runs, grades or an arm name. No external workloads. No model judge.
+[Results and decisions](results.md) · Registration for `caa7657`. The request is to ablate “as much as is justified for each of the skills” while tracking upstream. This screen asks which parts of a **loaded** skill change the model's next decision. It cannot measure invocation, reference reading, actual delegation, code quality, live campaigns, or success over a whole session. No agent receives tools, a working checkout, sibling runs, grades or an arm name. No external workloads. No model judge.
 
 ## Before running
 

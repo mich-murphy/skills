@@ -12,7 +12,7 @@ Own delivery of the agreed scope. Resolve ordinary failures yourself and continu
 
 - Read the request, repository instructions, any brief, and relevant code. Identify deliverables, criteria, exclusions, authority, and gates.
 - Keep one Markdown brief in the repository's task location, adapted from the [task brief template](references/task-brief.md). You own it.
-- Find the tools that start, observe, message, and wait on workers; vanilla Pi has none. Record gaps in the brief. Without live visibility, don't claim supervision; work serially.
+- Find the tools that start, observe, message, and wait on workers. Record gaps in the brief. Without live visibility, don't claim supervision; work serially.
 - Preserve unrelated worktree changes.
 - Split work by separable context. Don't split by role or filename. Keep code and its tests with one owner. Keep ownership disjoint and named.
 

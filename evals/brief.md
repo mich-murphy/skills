@@ -10,4 +10,8 @@ All five GPT-6.2-sol readers started (observed activity) and stopped normally: `
 
 ## Parent decisions
 
-Read all 36 discovery responses. Checked proposed spans against the Nix output. Prefer cutting the Hegel introduction over deleting the blind-review handoff; keep Antithesis Research's output contract and probe its redundant purpose list instead. The three Bombadil skills are executable-guide stubs. Heading removal is a sensitivity probe only. See README for registration and boundaries. Pending: trial analysis, package verification and gates.
+Read all 36 discovery responses. Checked proposed spans against the Nix output. Prefer cutting the Hegel introduction over deleting the blind-review handoff; keep Antithesis Research's output contract and probe its redundant purpose list instead. The three Bombadil skills are executable-guide stubs. Heading removal is a sensitivity probe only. See README for registration and boundaries. The full pilot found shell fences and a high ceiling. Kept literal grading; added multi-action, property review and manifest probes (registrations in README). Source review caught a stale reference in the proposed research trim. Its corrected arm still failed on artifact lists; the narrower Output trim passed. No worker claims used as trial evidence.
+
+## Parent verification
+
+[Results](results.md) records raw-reply locations, regressions, saturation and the six accepted changes. Compared the built package against measured variants and all other in-scope files. Final hook, flake and PR results belong to the delivery commit and its CI run. The experiment does not establish an irreducible minimum or production performance.

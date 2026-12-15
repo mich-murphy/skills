@@ -1,0 +1,23 @@
+Description: List only additional scratchbook artifacts in Output
+ The paired results and exact deletion arms are in evals/.
+Forwarded: not-needed
+Last-Update: 2026-12-15
+--- a/antithesis-research/SKILL.md
++++ b/antithesis-research/SKILL.md
+@@ -142,14 +142,7 @@
+ ## Output
+
+-- `antithesis/scratchbook/sut-analysis.md`
+-- `antithesis/scratchbook/existing-assertions.md`
+-- `antithesis/scratchbook/property-catalog.md`
+-- `antithesis/scratchbook/deployment-topology.md`
+-- `antithesis/scratchbook/property-relationships.md`
+-- `antithesis/scratchbook/properties/{slug}.md` (one per cataloged property)
+-- `antithesis/scratchbook/evaluation/synthesis.md`
+-- `antithesis/scratchbook/evaluation/{lens}.md` (one per evaluation lens)
++In addition to the artifacts under Purpose and Goal, write `antithesis/scratchbook/existing-assertions.md` and `antithesis/scratchbook/evaluation/{lens}.md` (one per evaluation lens).
+
+-All top-level scratchbook artifacts (everything in the list above except per-property evidence files) include provenance frontmatter recording `sut_path`, `commit`, `updated`, and `external_references`. Per-property evidence files inherit context from `property-catalog.md` and do not need their own frontmatter. See `references/scratchbook-setup.md`.
++All top-level scratchbook artifacts include provenance frontmatter recording `sut_path`, `commit`, `updated`, and `external_references`. Per-property evidence files inherit context from `property-catalog.md` and do not need their own frontmatter. See `references/scratchbook-setup.md`.
+
+ These outputs should be concrete enough for the antithesis plugin to use directly: `/antithesis workload` to build the harness and workload, and `/antithesis properties` to import the property catalog.

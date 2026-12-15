@@ -1,0 +1,31 @@
+Description: Drop repeated introductions after the frontmatter and before the steps
+ The paired results and exact deletion arms are in evals/.
+Forwarded: not-needed
+Last-Update: 2026-12-15
+--- a/pstack/skills/correct/SKILL.md
++++ b/pstack/skills/correct/SKILL.md
+@@ -6,6 +6,4 @@
+
+ # Correct
+-
+-The operator keeps correcting agents in this repo for the same mistakes. Change the repo so the next agent can't make them.
+
+ Assume every contributor is an agent that sees only the files it opened, copies the nearest example, and takes the shortest path that compiles. Design the repo so a change that looks right from one file is right for the whole repo.
+--- a/pstack/skills/no-comments/SKILL.md
++++ b/pstack/skills/no-comments/SKILL.md
+@@ -6,6 +6,4 @@
+
+ # No comments
+-
+-Spawn Comment Sicko. Act on accepted findings.
+
+ Defer to Comment Sicko's fresh perspective.
+--- a/pstack/skills/no-prose/SKILL.md
++++ b/pstack/skills/no-prose/SKILL.md
+@@ -6,6 +6,4 @@
+
+ # No prose
+-
+-Audit unstructured agent-facing text in scope, replace enforceable rules with executable code, types, lints, or tests, and keep only prose that proves its value under blinded ablation.
+
+ Scope defaults to the repository root, or to the directories and files the caller names.
