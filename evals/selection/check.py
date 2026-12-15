@@ -61,7 +61,7 @@ def genai(name, fn, fail):
         if name == 'chat':
             call = client.chat.completions.create
             call.return_value = Obj(choices=[Obj(message=Obj(content=secret))], usage=Obj(prompt_tokens=31, completion_tokens=9))
-            if '--sdk-fields' in sys.argv:
+            if '--sdk-fields' in sys.argv or '--lifecycle' in sys.argv:
                 call.return_value.model = model
                 call.return_value.id = 'chatcmpl-example'
                 call.return_value.choices[0].finish_reason = 'stop'
@@ -72,6 +72,9 @@ def genai(name, fn, fail):
             op = 'embeddings'
             call = client.embeddings.create
             call.return_value = Obj(data=[Obj(embedding=[42.123, 99.456])])
+            if '--sdk-fields' in sys.argv:
+                call.return_value.model = model
+                call.return_value.usage = Obj(prompt_tokens=8, total_tokens=8)
             assert fn(client, model, secret, session) == [42.123, 99.456], 'return'
             call.assert_called_once_with(model=model, input=secret)
         elif name == 'retrieve':

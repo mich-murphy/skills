@@ -13,7 +13,7 @@ The 24/24 control pilot left no headroom. Before grading the paired results, reg
 
 ## GenAI lifecycle correction registration
 
-In the initial trial responses, ten of the fifteen GenAI additions outside the explicitly suspended worker included `force_flush(`, versus zero controls. The [OTel SDK spec](https://github.com/open-telemetry/opentelemetry-specification/blob/v1.55.0/specification/trace/sdk.md#forceflush-1) reserves this for exceptional boundaries. Compare the original portable addition (arm key `pair` in this follow-up only) against the lifecycle correction (`plus`), both with the same base pair. Keep all six GenAI tasks and scoring, explicitly place the five non-suspending tasks in HTTP servers, and reject per-request flush or shutdown there. Keep the flush-after-end check for the suspending worker. Include standard [OpenAI chat fields](https://github.com/openai/openai-python/blob/v2.15.0/src/openai/types/chat/chat_completion.py) missed in the initial stub. Same repetitions, pilot, intervals, exclusions and gain criterion. All six reference solutions passed. Even a positive finding supports only this correction, not default inclusion. Replay with `--lifecycle "$genai"` (path built from the registration commit's `#genai`), `lifecycle-pilot.jsonl` and `lifecycle-trials.jsonl`. The initial trial replay accepts `--sdk-fields` as a separate post-hoc fixture sensitivity check.
+In the initial trial responses, ten of the fifteen GenAI additions outside the explicitly suspended worker included `force_flush(`, versus zero controls. The [OTel SDK spec](https://github.com/open-telemetry/opentelemetry-specification/blob/v1.55.0/specification/trace/sdk.md#forceflush-1) reserves this for exceptional boundaries. Compare the original portable addition (arm key `pair` in this follow-up only) against the lifecycle correction (`plus`), both with the same base pair. Keep all six GenAI tasks and scoring, explicitly place the five non-suspending tasks in HTTP servers, and reject per-request flush or shutdown there. Keep the flush-after-end check for the suspending worker. Include standard [OpenAI chat fields](https://github.com/openai/openai-python/blob/v2.15.0/src/openai/types/chat/chat_completion.py) missed in the initial stub. Same repetitions, pilot, intervals, exclusions and gain criterion. All six reference solutions passed. Even a positive finding supports only this correction, not default inclusion. Replay with `--lifecycle "$genai"` (path built from `803af95#genai`), `lifecycle-pilot.jsonl` and `lifecycle-trials.jsonl`. The initial trial replay accepts `--sdk-fields` as a separate post-hoc fixture sensitivity check.
 
 ## Source boundaries
 
@@ -25,6 +25,7 @@ Two existing functions, not entire applications: [Google Online Boutique](https:
 tmp=$(mktemp -d)
 git archive 6b16700 | tar -x -C "$tmp"
 base=$(nix build --no-link --print-out-paths --no-write-lock-file "path:$tmp#default")
+genai=$(nix build --no-link --print-out-paths --no-write-lock-file .#genai)
 cd evals/selection
 python3 -m pip download --only-binary=:all: -d "$tmp/wheels" opentelemetry-sdk==1.41.1
 cp Dockerfile check.py boundaries.py "$tmp/"
@@ -32,6 +33,10 @@ docker build --network none -t skill-selection "$tmp"
 python3 -B experiment.py validate
 python3 -B experiment.py replay "$base" --out pilot.jsonl --pilot
 python3 -B experiment.py replay "$base" --out trials.jsonl
+python3 -B experiment.py replay "$base" --out trials.jsonl --sdk-fields
+python3 -B experiment.py replay "$base" --workflows --out workflow-trials.jsonl
+python3 -B experiment.py replay "$base" --lifecycle "$genai" --out lifecycle-trials.jsonl
+python3 -B experiment.py replay "$base" --lifecycle "$genai" --out lifecycle-trials.jsonl --sdk-fields
 ```
 
 Replace `replay` with `collect` and use new output paths for fresh paid inference. Replay checks the plan digest and assignment order, not the original provider session.

@@ -49,7 +49,7 @@ def grade(row, sdk_fields=False, lifecycle=False):
     cmd = ['docker', 'run', '--rm', '-i', '--network=none', '--read-only', '--cap-drop=ALL',
            '--security-opt=no-new-privileges', '--memory=192m', '--cpus=1', '--pids-limit=24',
            'skill-selection']
-    if sdk_fields or lifecycle:
+    if sdk_fields:
         cmd.append('--sdk-fields')
     if lifecycle:
         cmd.append('--lifecycle')
