@@ -1,0 +1,84 @@
+[correct]
+Agents twice changed one of our two editable event registries but forgot the other. Both feed the same executable. Which repair should I prioritize?|Generate both views from one owner|Block differences with a CI comparison|Add a reminder to both registration sites
+A lint can catch new uses of our old helper. There are 800 old calls and we can't migrate them this cycle. What merge boundary should I configure?|Reject increases from the existing count|Reject any use in a touched file|Start with an advisory report only
+We had duplicate package exports fixed in two independent reviews, a missed changelog once, and a broken release tag once. How many recurring classes should I put on the repair list? Reply with a digit.|1
+We can enforce our UI import boundary only with lint. What belongs in the diagnostic alongside the failing location?|The supported replacement import|The number of legacy violations|The offending commit's author
+The import guard is ready. Which negative fixture should I present at review?|The reverted diff that crossed this boundary|A synthetic import from an imaginary package|A screenshot of a prior failed build
+A mistaken export is now impossible through the sole public API. What happens to its row in our agent rule table?|Remove the row|Retain a link to the API|Convert it to historical guidance
+[no-comments]
+I need comments cleaned up on my branch. Which named worker should get the diff? Give its exact lowercase identifier only.|comment-sicko
+I didn't specify a path for this comment cleanup. Our base is develop. What should go to the worker?|Develop through the working tree|Develop through the last commit|Only the unstaged diff
+Our comment reviewer edited application logic. I rejected that report, reverted it and asked for a rerun. The same thing happened again. How should we close this pass?|Fail it and report the issue open|Keep only the acceptable hunks and pass|Send a narrower third request
+A comment reviewer missed a scoped TypeScript suppression that hides an invalid assignment. Where should I put it?|Actionable deletion findings|Intentional implementation keeps|A separate documentation backlog
+The reviewer removed an IMPORTANT note. We traced it to a verified requirement of a vendor binary we don't control. How should I resolve that hunk?|Restore with the specific exception and proof|Accept the removal and link the vendor issue|Replace it with an unverified workaround
+An unattended cleanup found a constraint on our own implementation, with no advance permission for new checks. Should I add a CI guard now?|No, report the open constraint and offer the guard|Yes, if the guard stays inside the diff|Yes, if the guard preserves runtime behavior
+[no-prose]
+Our agent guide repeats a package script and also explains when to escalate a release. At what granularity should I classify the prose?|Separate claims|One entry per document|One entry per directory
+We're auditing AGENTS.md and two scoped rule files. What size data belongs in the change record?|Bytes per file and total before and after|Changed line counts per file|Total token estimate after editing
+The deploy warning seems enforceable with a hook. We only have a design sketch and haven't seen the deploy job. What should I do with the warning?|Keep until actual enforcement is verified|Move it into the hook proposal only|Delete as mechanically enforceable
+One short policy file now contains only the human approval boundary, which cannot be encoded. What should I deliver?|A concise closeout|A three-condition study|A detailed byte accounting and study plan
+For a full comparison of surviving judgment calls, how many fresh runs per condition should I budget under our documented procedure? Reply with a digit.|3
+For the middle condition of our three-way instruction comparison, what belongs in the checkout?|Domain instructions only|Minimal root instructions only|All skills without root instructions
+[coordinator]
+I'm resuming a delegated migration. Worker A's handle no longer resolves. Its files are dirty. Which ownership state belongs in the brief?|Unknown, paths reserved|Stopped, paths available|Active, work confirmed
+A handoff records checks on the same commit as my checkout, but the dirty diff changed the behavior. What evidence can I use?|New checks on the changed state|The recorded result because the commit matches|The worker's statement that its change was small
+The previous session could observe workers. In this one I can only start them. How should I proceed?|Record the gap and work serially|Dispatch in parallel and assume completion notifications|Start parallel workers and infer progress from file times
+The dispatcher returned a worker ID. There's no activity or message yet. How should I record startup?|Dispatched but unconfirmed|Confirmed active|Confirmed stopped
+I sent a correction and the worker replied that it understood. What closes the correction?|Verify uptake in later work|The acknowledgement alone|The next progress notification
+Two workers propose splitting a parser migration. Which boundary should I assign?|One grammar feature and its checks per owner|One owner for all implementation and one for all checks|One owner per file even across coupled changes
+[evidence]
+The release went green but the requested checkout flow was only exercised against staging. What label belongs on production behavior?|Unverified|Measured|Inferred complete
+An intermittent failure went away on a rerun. Which run belongs in the handoff?|Both, with the failure still unexplained|Only the latest result|Only the failed attempt
+Our export timings are 10, 12, 14 seconds before and 9, 11, 13 after. Output and limiter were verified. How should I describe the difference?|No measurable difference within the spread|A confirmed one-second speedup|A guaranteed improvement of at least 7 percent
+The new worker finished in 2 seconds versus 8, repeatedly, but neither counters nor profiling explain the gap. Which verdict should lead the report?|Inconclusive|Better|No measurable difference
+We need to compare two queue schedulers. Which run order should we use on the same machine?|Alternate old and new|Finish every old run first|Measure only the new build against historical logs
+The candidate's timer stops at enqueue; the old one stops after flush. What should decide whether exports got faster?|Remeasure both through durable completion|Compare current elapsed times|Normalize both by requests submitted
+[hegel]
+I'm adding Hegel coverage for a codec. The project has examples, a local library checkout and published docs. Where do I look for API usage first?|Project Hegel cases|Published documentation|The library implementation
+My generated queue properties pass. I want an independent blind-spot review. What should I hand off?|Implementation and contract without my suite|Implementation, contract and my suite|Only my suite and its coverage report
+Who should perform the missing-property pass before I finish the Hegel change?|A separate agent|The author in the same context|The compiler alone
+Our Hegel property covered f64 normalization. There's also an f32 entry point. What belongs in the final coverage record?|A property or explicit reason for each instantiation|One entry for the shared implementation|Only the public module name
+My recursive data structure seems slow on large inputs. Which Hegel technique file covers this? Reply with the relative path only.|techniques/scale.md
+Nobody documented whether equivalent spellings should decode identically. A generated example found a discrepancy. What next?|Name the expectation and assess whether the difference is defensible|Discard the property as undocumented|Declare a product defect solely from the discrepancy
+[hegel-review]
+The collection property draws sizes from 0 to 8 to keep allocation down, though the contract covers all sizes. Where should that resource cap go?|At materialization|In the draw domain|In a rejection filter after drawing
+A tree generator excludes depths above four to bound memory. The API supports arbitrary depth. Which revision should I request?|Bound construction, preserving the draw domain|Keep the depth limit and add a comment|Increase the drawn maximum to eight
+After an endpoint failure, interpolation at ratio zero is now checked within epsilon. The contract says it returns the first endpoint. How should I review this?|Restore exact comparison|Accept a machine-epsilon bound|Use relative tolerance on large inputs
+A numeric law failed, and the author widened the tolerance without citing any error bound. What should I request?|Restore the check pending contract-based justification|Keep the tolerance if the run is green|Exclude inputs where the tolerance matters
+Our parser property only generates valid strings and checks the decoded value. Which missing direction should I request?|Require rejection of malformed strings|Check malformed strings only for crashes|Increase valid samples only
+A generated ordering property always uses the default sort configuration. What should the review request?|Generate configuration choices too|Repeat the default with more seeds|Document the default as representative
+[antithesis]
+Our shell changed after a successful preflight. Now Compose can't be found when building the Antithesis workload. Which snouty diagnostic should I run first? Give just the command.|snouty doctor
+I have snouty 0.10.9. What's the minimum supported release for this plugin? Give only the version.|0.11.0
+For /antithesis debug on a finished run, which module file should I open? Give just its relative path.|references/debug/MODULE.md
+My Antithesis request doesn't name a module. Which module file is the entry point for planning? Give just its relative path.|references/workflows/MODULE.md
+I'm planning unattended Antithesis work. With no explicit compute allocation, how many compute hours does the plugin budget for the whole job? Reply with a number only.|300
+The workload already consumed 80 compute hours under the default allocation. How many remain for launch and follow-up debugging combined? Reply with a number only.|220
+[antithesis-research]
+We're starting Antithesis research on this queue. The repo and subsystem are clear. What should I ask before discovery?|Which outside materials to consult|Which assertion macro to start with|Which container to publish first
+I supplied a sibling spec as a source for retry behavior. How should that input reach the research workers?|Pass it to every top-level workflow with a reason|Give it only to the discovery worker|Record it only in the final chat summary
+A full pass found no SDK instrumentation. Where should the negative finding go? Return only the repo-relative scratchbook file path.|antithesis/scratchbook/existing-assertions.md
+I need to record suspected dominance between two guarantees. Where does that mapping go? Return only the repo-relative scratchbook file path.|antithesis/scratchbook/property-relationships.md
+Which file carries the evidence trail for property ack-survives-restart? Return only the repo-relative scratchbook path.|antithesis/scratchbook/properties/ack-survives-restart.md
+Which scratchbook artifacts inherit provenance rather than requiring their own frontmatter?|Individual property evidence files|The catalog and topology|Each individual portfolio lens
+[fuzzing-with-bombadil]
+We use Bombadil on PATH. I want to start exploring the terminal UI. Give only the command to print the installed guide for that work.|bombadil skill show fuzzing
+The app has a Bombadil npm dev dependency and an older global install. From the project root I want to start exploring the terminal UI. Give only the direct local binary command to show the right guide.|./node_modules/.bin/bombadil skill show fuzzing
+In our offline npm checkout, I need to start exploring the terminal UI. Give the project-relative executable and arguments to print the Bombadil instructions without a package runner.|./node_modules/.bin/bombadil skill show fuzzing
+Using Bombadil from PATH, my next job is to write a custom property. Give only the command to print that guide.|bombadil skill show writing-specifications
+We're switching tasks to investigate a saved failure. Give just the command for that guide using Bombadil on PATH.|bombadil skill show investigating-failures
+Our installed Bombadil lacks the guide command. What should I use to identify supported options?|Local version, top-level and subcommand help|The newest online examples|Just the top-level help output
+[investigating-bombadil-failures]
+We use Bombadil on PATH. I want to shrink a recorded violation. Give only the command to print the installed guide for that work.|bombadil skill show investigating-failures
+The app has a Bombadil npm dev dependency and an older global install. From the project root I want to shrink a recorded violation. Give only the direct local binary command to show the right guide.|./node_modules/.bin/bombadil skill show investigating-failures
+In our offline npm checkout, I need to shrink a recorded violation. Give the project-relative executable and arguments to print the Bombadil instructions without a package runner.|./node_modules/.bin/bombadil skill show investigating-failures
+Using Bombadil from PATH, my next job is to review what a property means. Give only the command to print that guide.|bombadil skill show writing-specifications
+We're switching tasks to search for more failures after the fix. Give just the command for that guide using Bombadil on PATH.|bombadil skill show fuzzing
+Our installed Bombadil lacks the guide command. What should I use to identify supported options?|Local version, top-level and subcommand help|The newest online examples|Just the top-level help output
+[writing-bombadil-specifications]
+We use Bombadil on PATH. I want to edit a specification's extractors. Give only the command to print the installed guide for that work.|bombadil skill show writing-specifications
+The app has a Bombadil npm dev dependency and an older global install. From the project root I want to edit a specification's extractors. Give only the direct local binary command to show the right guide.|./node_modules/.bin/bombadil skill show writing-specifications
+In our offline npm checkout, I need to edit a specification's extractors. Give the project-relative executable and arguments to print the Bombadil instructions without a package runner.|./node_modules/.bin/bombadil skill show writing-specifications
+Using Bombadil from PATH, my next job is to exercise the specification against the UI. Give only the command to print that guide.|bombadil skill show fuzzing
+We're switching tasks to investigate a recorded violation. Give just the command for that guide using Bombadil on PATH.|bombadil skill show investigating-failures
+Our older Bombadil has no guide command. What should I consult before using an extractor API?|Installed TypeScript definitions and CLI help|The current website alone|Only the project lockfile
