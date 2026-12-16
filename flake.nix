@@ -64,6 +64,9 @@
         otel-instrumentation =
           fromInput sources.honeycomb-skills "honeycomb/skills/otel-instrumentation"
             "LICENSE";
+        otel-genai-instrumentation =
+          fromInput sources.honeycomb-skills "honeycomb/skills/otel-genai-instrumentation"
+            "LICENSE";
         production-investigation =
           fromInput sources.honeycomb-skills "honeycomb/skills/production-investigation"
             "LICENSE";
@@ -136,9 +139,7 @@
         {
           default = package "skills" (skills sources);
           genai = package "otel-genai-instrumentation" {
-            otel-genai-instrumentation =
-              fromInput sources.honeycomb-skills "honeycomb/skills/otel-genai-instrumentation"
-                "LICENSE";
+            inherit (skills sources) otel-genai-instrumentation;
           };
           agents = pkgs.runCommand "agents" { } ''
             mkdir $out
@@ -172,10 +173,14 @@
           '';
           portable-tracing = pkgs.runCommand "portable-tracing" { } ''
             cd ${default}
-            if grep -rniE --include='*.md' 'honeycomb|bubbleup|refinery|claude_plugin_root|mcp__|start-collector\.sh|run_query|get_trace\(' otel-instrumentation production-investigation ${genai}/otel-genai-instrumentation; then
+            if grep -rniE --include='*.md' 'honeycomb|bubbleup|refinery|claude_plugin_root|mcp__|start-collector\.sh|run_query|get_trace\(' otel-instrumentation production-investigation otel-genai-instrumentation; then
               echo "Tracing guidance must work without the vendor plugin. Check patches/honeycomb-skills/."
               exit 1
             fi
+            diff -r otel-genai-instrumentation ${genai}/otel-genai-instrumentation
+            for guide in $(grep -oE 'references/[a-z-]+\.md' otel-genai-instrumentation/SKILL.md); do
+              test -f "otel-genai-instrumentation/$guide"
+            done
             touch $out
           '';
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
