@@ -9,7 +9,7 @@ from statistics import mean, median, stdev
 
 from agent import ARMS, NAMES, SHIPPED, context, run
 from run import MODEL, digest
-from sandbox import HERE, grade, invoke
+from sandbox import grade, invoke
 
 PHASES = {'tracing': ['telemetry', 'incidents'], 'engineering': ['maintenance', 'practice']}
 
@@ -78,9 +78,8 @@ def interval(xs):
     return f'{100*mean(xs):.1f}±{196*stdev(xs)/len(xs)**.5:.1f}' if len(xs)>1 else 'n/a'
 
 
-def report(rows):
-    for name in NAMES:
-        group = [r for r in rows if r['key'][1] == name]
+def report(groups):
+    for name, group in groups.items():
         baseline = None
         for arm in (*ARMS, 'discovery'):
             subset = [r for r in group if r['key'][3] == arm]
@@ -93,7 +92,7 @@ def report(rows):
             if baseline is None:
                 baseline, full = cells, rates
             deltas = [v-baseline[k] for k,v in cells.items()]
-            opened = sum(any(s['kind']=='read' and s['found'] and s['path']==name+'/SKILL.md'
+            opened = sum(any(s['kind']=='read' and s['found'] and s['path']==row['key'][1]+'/SKILL.md'
                              for s in row.get('actions',[])) for row in subset)
             print(name, arm, f'{sum(counts)}/{len(cells)}', interval(rates), 'median', median(counts), counts,
                   'delta', interval([x-y for x,y in zip(rates,full)]), 'wins', deltas.count(1),
@@ -130,7 +129,7 @@ def campaign(args):
                 verify(row, job, roots)
             for row, errors in zip(rows, pool.map(partial(assess, table), rows)):
                 assert bool(row['failures']) == bool(errors), (row['key'], errors)
-    report(rows)
+    report({name: [r for r in rows if r['key'][1] == name] for name in NAMES})
 
 
 if __name__ == '__main__':
