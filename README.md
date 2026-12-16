@@ -1,14 +1,13 @@
 # Coding-agent skills
 
-`nix build .#default` builds the skill directories. The default tracing pair is `otel-instrumentation` and `production-investigation`. To also load the optional GenAI skill in Pi for one session:
+`nix build .#default` builds the skill directories. The default tracing skills are `otel-instrumentation`, `production-investigation` and `otel-genai-instrumentation`. To load just these three in Pi for one session:
 
 ```sh
 skills=$(nix build --no-link --print-out-paths .#default)
-genai=$(nix build --no-link --print-out-paths .#genai)
-pi --skill "$skills/otel-instrumentation" --skill "$skills/production-investigation" --skill "$genai/otel-genai-instrumentation"
+pi --no-skills --skill "$skills/otel-instrumentation" --skill "$skills/production-investigation" --skill "$skills/otel-genai-instrumentation"
 ```
 
-If the pair is already installed, only the last `--skill` is needed. GenAI content capture is opt-in. See the [selection results](evals/selection/results.md) for why these are separate.
+The standalone `.#genai` output remains available for existing callers. Load it only if you aren't already using the default bundle. GenAI content capture remains opt-in. See the [follow-up evaluation](evals/selection/followup.md).
 
 ## Updating upstream skills
 

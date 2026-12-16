@@ -25,7 +25,9 @@ Two existing functions, not entire applications: [Google Online Boutique](https:
 tmp=$(mktemp -d)
 git archive 6b16700 | tar -x -C "$tmp"
 base=$(nix build --no-link --print-out-paths --no-write-lock-file "path:$tmp#default")
-genai=$(nix build --no-link --print-out-paths --no-write-lock-file .#genai)
+revision=$(mktemp -d)
+git archive 803af95 | tar -x -C "$revision"
+genai=$(nix build --no-link --print-out-paths --no-write-lock-file "path:$revision#genai")
 cd evals/selection
 python3 -m pip download --only-binary=:all: -d "$tmp/wheels" opentelemetry-sdk==1.41.1
 cp Dockerfile check.py boundaries.py "$tmp/"
