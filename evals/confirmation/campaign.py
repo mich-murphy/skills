@@ -36,6 +36,9 @@ def controls(table):
 def plan(table, mode):
     for rep in range(1 if mode == 'pilot' else 3):
         for i, (slug, (_, (name, request, files, _))) in enumerate(table.items()):
+            if mode != 'pilot' and name in NAMES[3:]:
+                request += (' Leave upstream tests byte-for-byte intact; put new tests in new files.'
+                            ' End each SH reply immediately after the script; never append a second action.')
             k = (rep + i) % len(ARMS)
             arms = ARMS[k:] + ARMS[:k]
             if mode == 'pilot':
