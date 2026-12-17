@@ -55,9 +55,9 @@
       patchDirs = builtins.readDir ./patches;
 
       skills = sources: {
-        bro.src = ./bro;
-        coordinator.src = ./coordinator;
-        evidence.src = ./evidence;
+        bro.src = ./skills/bro;
+        coordinator.src = ./skills/coordinator;
+        evidence.src = ./skills/evidence;
         correct = fromInput sources.pstack "pstack/skills/correct" "pstack/LICENSE";
         no-comments = fromInput sources.pstack "pstack/skills/no-comments" "pstack/LICENSE";
         no-prose = fromInput sources.pstack "pstack/skills/no-prose" "pstack/LICENSE";
@@ -166,7 +166,7 @@
               5efd79495e3eebf3b53814861330fe812458212958f8f009492e866c329161f6  benchmark-checklist/SKILL.md
               196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f  poteto-mode/playbooks/eval.md
             ''}; then
-              echo "evidence/ was cut from these pstack files, and they changed upstream. Port what applies into evidence/, then update the hashes in flake.nix."
+              echo "skills/evidence/ was cut from these pstack files, and they changed upstream. Port what applies into skills/evidence/, then update the hashes in flake.nix."
               exit 1
             fi
             touch $out

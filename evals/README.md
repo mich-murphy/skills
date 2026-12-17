@@ -6,7 +6,7 @@ For the later application-level check of eight skills, see the [Flaskr confirmat
 
 ## Before running
 
-History (`git log --all --grep=eval`) contains retired suites, not a matched baseline for these twelve skills. In 36 fresh short no-skill replies (`discovery.jsonl`, three per skill in cases order), GPT-6.2-sol often knew general principles like avoiding a noisy speedup claim. It missed worker ownership after restart, the independent Hegel pass, where resource caps belong, the comment review workflow, Antithesis preflight and scratchbook paths, and version-matched Bombadil commands. These exploratory responses are not trials. Cases target those gaps plus safeguards a cut might lose. The oracle is the **current packaged procedure**, not necessarily the only reasonable engineering practice. See [method references](../evidence/references/evals.md).
+History (`git log --all --grep=eval`) contains retired suites, not a matched baseline for these twelve skills. In 36 fresh short no-skill replies (`discovery.jsonl`, three per skill in cases order), GPT-6.2-sol often knew general principles like avoiding a noisy speedup claim. It missed worker ownership after restart, the independent Hegel pass, where resource caps belong, the comment review workflow, Antithesis preflight and scratchbook paths, and version-matched Bombadil commands. These exploratory responses are not trials. Cases target those gaps plus safeguards a cut might lose. The oracle is the **current packaged procedure**, not necessarily the only reasonable engineering practice. See [method references](../skills/evidence/references/evals.md).
 
 ## Frozen comparison
 
