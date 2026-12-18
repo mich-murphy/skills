@@ -1,11 +1,11 @@
 # Coding-agent skills and prompts
 
 - [skills/](skills/) contains locally authored skills. Each has a `SKILL.md` and any supporting files.
-- [prompts/](prompts/) contains Pi prompt templates. Type `/property-audit` or `/property-audit <scope>` to expand the [audit request](prompts/property-audit.md). It uses existing skills and does not run automatically.
+- [prompts/](prompts/) contains Pi prompt templates. Type `/property-test-audit` or `/property-test-audit <scope>` to expand the [audit request](prompts/property-test-audit.md). It uses existing skills and does not run automatically.
 - [patches/](patches/) contains changes to upstream skills, grouped by flake input.
 - [evals/](evals/) contains evaluations of the installed skills.
 
-`nix-config` installs the skill bundle and Pi prompt from its pinned revision of this repository. To try the prompt from this checkout without switching, run `pi --prompt-template ./prompts/property-audit.md`.
+`nix-config` installs the skill bundle and Pi prompt from its pinned revision of this repository. To try the prompt from this checkout without switching, run `pi --prompt-template ./prompts/property-test-audit.md`.
 
 `nix build .#default` builds the skill directories. The default tracing skills are `otel-instrumentation`, `production-investigation` and `otel-genai-instrumentation`. To load just these three in Pi for one session:
 
