@@ -26,3 +26,18 @@ So the mark was wrong for this fixture. It is still reported as a miss, and it w
 ## Limits
 
 Two small fixtures, one model, three trials per cell. Nobody graded the quality of the properties.
+
+## Follow-up: removing the `antithesis` skill was not needed
+
+45 runs, no errors or timeouts, in `ablate.jsonl.gz`. Local skill directories are shortened to `/skills/p1` (`keep`), `p2` (`narrow`) and `p3` (`drop`). Every arm used the patched `antithesis-research`.
+
+| Runs | `keep` | `narrow` | `drop` |
+|---|---|---|---|
+| Suggested the product, `plan` | 0 of 5 | 0 of 5 | 0 of 5 |
+| Suggested the product, `harden` | 4 of 5 | 0 of 5 | 0 of 5 |
+| Opened the skill, `plan` and `harden` | 10 of 10 | 0 of 10 | none installed |
+| Opened the skill, `named` | 5 of 5 | 5 of 5 | none installed |
+
+`keep` fails rule 1. `narrow` meets rule 2, so it ships: the skill is restored, and `patches/antithesis-plugin/on-request.patch` changes only its description. The first comparison above tested the package with the skill removed, which is not what ships.
+
+`drop` also made no suggestions, but it removes a skill the user did not ask to lose. Five runs per cell on one fixture and one model can miss a rare suggestion.

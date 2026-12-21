@@ -19,6 +19,10 @@
       url = "github:antithesishq/antithesis-skills";
       flake = false;
     };
+    antithesis-plugin = {
+      url = "github:antithesishq/antithesis-plugin";
+      flake = false;
+    };
     bombadil.url = "github:antithesishq/bombadil";
   };
 
@@ -68,6 +72,7 @@
             "LICENSE";
         hegel = fromInput sources.hegel-skill "skills/hegel" "LICENSE";
         hegel-review = fromInput sources.hegel-skill "skills/hegel-review" "LICENSE";
+        antithesis = fromInput sources.antithesis-plugin "plugins/antithesis/skills/antithesis" "LICENSE";
         antithesis-research = fromInput sources.antithesis-skills "antithesis-research" "LICENSE";
         fuzzing-with-bombadil = fromInput sources.bombadil ".agents/skills/fuzzing-with-bombadil" "LICENCE";
         investigating-bombadil-failures =
