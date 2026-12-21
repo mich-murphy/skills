@@ -183,6 +183,14 @@
             done
             touch $out
           '';
+          local-testing = pkgs.runCommand "local-testing" { } ''
+            cd ${default}
+            if grep -rnE --include='*.md' 'snouty|antithesis\.com|/antithesis [a-z]|Antithesis (SDK|assertion)|ANTITHESIS_|/opt/antithesis|scope question' antithesis-research; then
+              echo "Property research must plan local tests only. Check patches/antithesis-skills/."
+              exit 1
+            fi
+            touch $out
+          '';
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
             if grep -n -E 'poteto|pstack|principle-|\.cursor/' ${default}/correct/SKILL.md ${default}/no-prose/SKILL.md; then
               echo "These pstack references don't resolve here. Add a patch to patches/pstack/ that points them at this repository's skills."
