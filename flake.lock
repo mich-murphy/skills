@@ -1,21 +1,5 @@
 {
   "nodes": {
-    "antithesis-plugin": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797792651,
-        "narHash": "sha256-ps1AM5gmIkPspXdyWHuH6mLL/0CqZbOrsyl3vuL/EUk=",
-        "owner": "antithesishq",
-        "repo": "antithesis-plugin",
-        "rev": "f98a49ee48ddad3a28b0232466d7991f09dbb6f0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "antithesishq",
-        "repo": "antithesis-plugin",
-        "type": "github"
-      }
-    },
     "antithesis-skills": {
       "flake": false,
       "locked": {
@@ -225,7 +209,6 @@
     },
     "root": {
       "inputs": {
-        "antithesis-plugin": "antithesis-plugin",
         "antithesis-skills": "antithesis-skills",
         "bombadil": "bombadil",
         "hegel-skill": "hegel-skill",

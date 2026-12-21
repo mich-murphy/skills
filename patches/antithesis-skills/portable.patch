@@ -1,0 +1,1054 @@
+Description: Plan local Hegel and Bombadil tests, without the hosted product or the scope question
+ The comparison against the previous text is in evals/research-local/.
+Forwarded: not-needed
+Last-Update: 2026-12-21
+--- a/antithesis-research/SKILL.md
++++ b/antithesis-research/SKILL.md
+@@ -1,37 +1,37 @@
+ ---
+ name: antithesis-research
+ description: >
+-  Analyze a codebase to figure out how it should be tested with Antithesis:
+-  map the system, identify failure-prone areas and testable properties, and
+-  produce the research artifacts needed for workload and environment planning.
++  Analyze a codebase to decide which properties to test locally with Hegel or
++  Bombadil: map the system, identify failure-prone areas and testable
++  properties, and produce the research artifacts needed to write the tests.
+ metadata:
+   version: "2026-11-12 6ba10e2"
+ ---
+ 
+-# Antithesis Research
++# Property Research
+ 
+ **Skill version:** `2026-11-12 6ba10e2`
+ 
+ ## Purpose and Goal
+ 
+-Research a target system and produce scratchbook artifacts that unblock the rest of the workflow. Success means:
++Research a target system and produce scratchbook artifacts that a test author can use directly. Success means:
+ 
+ - `antithesis/scratchbook/sut-analysis.md` captures architecture, state, concurrency, and failure-prone areas
+ - `antithesis/scratchbook/property-catalog.md` lists concrete, testable properties with priorities
+-- `antithesis/scratchbook/deployment-topology.md` describes the minimal useful container topology
++- `antithesis/scratchbook/deployment-topology.md` describes the smallest local test setup that exercises the properties
+ - `antithesis/scratchbook/properties/{slug}.md` captures per-property evidence trails and context
+ - `antithesis/scratchbook/property-relationships.md` maps suspected clusters and connections between properties
+ - `antithesis/scratchbook/evaluation/synthesis.md` records categorized evaluation findings and actions taken
+ 
+ ## Prerequisites and Scoping
+ 
+-At the start of every research run, ask the user about external references:
++Research the current repository plus anything the user names. Do not ask which outside materials to consult; start work.
+ 
+-> Before I start, are there docs, design notes, related repos, issue trackers, or anything else outside this directory tree that I should also consult? "Just this directory" is fine.
++If the user names an external reference, record its `path` (or URL) and a brief `why` note. The orchestrator (this skill) passes the list to every reference workflow that produces a top-level artifact: `sut-discovery.md`, `sut-analysis.md`, `property-discovery.md`, `deployment-topology.md`, `property-evaluation.md`. The list is also recorded in the provenance frontmatter of every top-level artifact (see `references/scratchbook-setup.md`). Any agent that receives it treats each reference as a lead to validate, not a fact — see `references/validating-claims.md`.
+ 
+-Capture the answer verbatim. Each external reference becomes a `path` (or URL) plus a brief `why` note. The orchestrator (this skill) holds the answer for the full duration of the run and threads it as input to every reference workflow that produces a top-level artifact: `sut-discovery.md`, `sut-analysis.md`, `property-discovery.md`, `deployment-topology.md`, `property-evaluation.md`. Each of those references' agent-instruction sections accepts the list as input. The list is also recorded in the provenance frontmatter of every top-level artifact (see `references/scratchbook-setup.md`). Any agent that receives the external references treats each as a lead to validate, not a fact — see `references/validating-claims.md`.
++Plan tests that run locally: Hegel for code, Bombadil for web or terminal interfaces, and the project's own test runner for fixed cases. Do not suggest the Antithesis platform or any other hosted testing service.
+ 
+-Beyond the scope question, ask only for blockers or scoping decisions you cannot infer safely:
++Ask only for blockers or scoping decisions you cannot infer safely:
+ 
+ - The repo or codebase location, if it is not already clear
+ - Which subsystem or component matters most, if the work is narrower than the whole repo
+@@ -42,23 +42,15 @@
+ ## Definitions and Concepts
+ 
+ - **SUT:** System under test.
+-- **Workload:** A synthetic workload designed to exercise the target system
++- **Workload:** Generated operations that exercise the target system
+ - **Safety property (correctness):** A bad thing never happens
+ - **Liveness property (progress):** A good thing eventually happens
+ - **Reachability property:** A code path or behavior is reachable or unreachable
+-- **Test Template:** A directory of test commands located at `/opt/antithesis/test/v1/{name}/`. There may be more than one test template. Each timeline executes commands from a single test template. Files or subdirectories prefixed with `helper_` are ignored by Antithesis.
+-- **Test Command:** An executable file in a Test Template with a valid prefix. Valid prefixes: `parallel_driver_`, `singleton_driver_`, `serial_driver_`, `first_`, `eventually_`, `finally_`, `anytime_`
+-- **Timeline:** A single linear execution of the target system and workload. Antithesis runs many timelines in parallel and branches them to search for interesting behaviors.
++- **Case:** One generated input or operation sequence. A run executes many cases.
+ 
+ ## Documentation Grounding
+ 
+-Use `snouty docs` to ground Antithesis-specific terminology and implementation advice.
+-
+-- Properties and assertions: `https://antithesis.com/docs/concepts/properties_assertions/assertions.md`
+-- Sometimes assertions: `https://antithesis.com/docs/concepts/properties_assertions/sometimes_assertions.md`
+-- Define test properties: `https://antithesis.com/docs/reference/sdk/define_test_properties.md`
+-- SDK runtime modes and production behavior: `https://antithesis.com/docs/reference/sdk.md`
+-- Optimize for testing: `https://antithesis.com/docs/best_practices/optimizing.md`
++Load the `hegel` skill, or the Bombadil skills for an interface, for what the installed version supports. Do not assume a generator, state-machine or temporal feature exists without checking.
+ 
+ ## Reference Files
+ 
+@@ -70,8 +62,8 @@
+ | `references/property-discovery.md`  | Discovering properties through structured attention focuses |
+ | `references/property-catalog.md`    | Format and methodology for documenting properties   |
+ | `references/validating-claims.md`   | How to treat claims from docs and issues — validate before building on them |
+-| `references/faults.md`              | Understanding fault types, quiet periods, and process fault availability |
+-| `references/deployment-topology.md` | Designing the container topology for Antithesis     |
++| `references/faults.md`              | Choosing faults a local test can create, and checking recovery |
++| `references/deployment-topology.md` | Designing the smallest local test setup             |
+ | `references/property-evaluation.md` | Evaluating the property catalog as a portfolio       |
+ 
+ ## Recommended Workflows
+@@ -81,19 +73,16 @@
+ 1. Read `references/scratchbook-setup.md`
+ 2. Read `references/sut-discovery.md` and `references/sut-analysis.md`
+ 3. Analyze the system using the ensemble or single-agent workflow from `references/sut-discovery.md`
+-4. Scan the codebase for existing Antithesis SDK assertions. Search for imports
+-   of the Antithesis SDK and calls to assertion functions (`assert_always!`,
+-   `assert_sometimes!`, `assert_reachable!`, `assert_unreachable!`, or their
+-   non-macro equivalents). For each assertion found, record the file path, line
+-   number, assertion type, and message string. Write the results to
++4. Scan the codebase for existing property tests, fuzz targets and runtime
++   assertions. For each one found, record the file path, line number, what it
++   checks, and whether its inputs are generated. Write the results to
+    `antithesis/scratchbook/existing-assertions.md`. Begin the file with
+-   provenance frontmatter per `references/scratchbook-setup.md`. If no
+-   assertions are found, write the file with a note confirming the codebase has
+-   no existing instrumentation.
++   provenance frontmatter per `references/scratchbook-setup.md`. If none are
++   found, write the file with a note saying so.
+ 5. Read `references/property-discovery.md` and `references/property-catalog.md`
+ 6. Discover properties using the ensemble or single-agent workflow from `references/property-discovery.md`
+ 7. Read `references/deployment-topology.md`
+-8. Design the deployment topology and write it to `antithesis/scratchbook/deployment-topology.md`
++8. Design the test setup and write it to `antithesis/scratchbook/deployment-topology.md`
+ 9. Read `references/property-evaluation.md`
+ 10. Evaluate the property catalog using the ensemble or single-agent workflow from `references/property-evaluation.md`
+ 11. Address evaluation findings: apply refinements, fill gaps, escalate biases to the user
+@@ -104,7 +93,7 @@
+ 1. Read `references/sut-discovery.md` and `references/sut-analysis.md` if the system model is missing or stale
+ 2. Read `references/property-discovery.md` and `references/property-catalog.md`
+ 3. Discover properties using the ensemble or single-agent workflow from `references/property-discovery.md`
+-4. Turn claimed guarantees into explicit properties. For incidents and bug reports, confirm the reported defect is a real system defect before making it a property (see `references/validating-claims.md`). Choose the Antithesis assertion type that matches each one
++4. Turn claimed guarantees into explicit properties. For incidents and bug reports, confirm the reported defect is a real system defect before making it a property (see `references/validating-claims.md`). Choose the assertion type that matches each one
+ 5. Update `antithesis/scratchbook/property-catalog.md` and record assumptions or open questions
+ 6. Write evidence files for new properties to `antithesis/scratchbook/properties/{slug}.md`
+ 7. Update `antithesis/scratchbook/property-relationships.md` with any new clusters or connections
+@@ -112,11 +101,11 @@
+ 9. Evaluate the updated property catalog using the ensemble or single-agent workflow from `references/property-evaluation.md`
+ 10. Address evaluation findings: apply refinements, fill gaps, escalate biases to the user
+ 
+-### Property expansion (after triage)
++### Property expansion (after test failures)
+ 
+ 1. Read `references/property-discovery.md` and `references/property-catalog.md`
+-2. Review triage findings from `/antithesis triage` (in the antithesis plugin)
+-3. Use the attention focuses from `references/property-discovery.md` to look for new properties inspired by triage findings
++2. Review the shrunk counterexamples and saved traces from local test runs
++3. Use the attention focuses from `references/property-discovery.md` to look for new properties inspired by those failures
+ 4. Update the relevant files in the scratchbook
+ 5. Write evidence files for new properties to `antithesis/scratchbook/properties/{slug}.md`
+ 6. Update `antithesis/scratchbook/property-relationships.md` with any new clusters or connections
+@@ -130,12 +119,11 @@
+ - Prefer specific, checkable guarantees over vague goals like "test failover"
+ - If the system's docs or comments claim a guarantee, make it a property to test — the property verifies the claim; don't state in the analysis that the guarantee holds
+ - A bug report in an issue is a lead, not a fact. Confirm the reported defect is a real system defect before building anything on it (see `references/validating-claims.md`)
+-- Record not just the invariant, but why the chosen Antithesis assertion type is the right semantic fit for that property
++- Record not just the invariant, but why the chosen assertion type is the right semantic fit for that property
+ - Use `Sometimes(cond)` for liveness or non-trivial semantic states, not for invariants that must hold on every evaluation and not as a substitute for `Reachable(...)`
+-- Identify where surgical SUT-side assertions would give materially better search guidance than workload-only checks, especially for rare, dangerous, timing-sensitive, or externally invisible states
+-- Remember that Antithesis SDK assertions do not crash the program on failure; they are intended to be safe in production code and usually become low-overhead fallbacks or no-ops outside Antithesis
+-- Focus on timing-sensitive, concurrency-sensitive, and partial-failure scenarios where Antithesis is strongest
+-- Keep the deployment topology minimal; every extra container expands state space
++- Identify where a small seam or hook in the SUT would let a test see or reach a state it otherwise couldn't, especially rare, dangerous or timing-sensitive states
++- Focus on wide input spaces, operation sequences, concurrency and partial failure, where generated tests beat fixed examples
++- Keep the test setup minimal; every extra process slows each case and adds a source of flakiness
+ - Write down assumptions and open questions in the scratchbook instead of keeping them implicit
+ - If only part of the research is requested, still update the relevant scratchbook files and note what remains undone
+ 
+@@ -145,7 +133,7 @@
+ 
+ All top-level scratchbook artifacts include provenance frontmatter recording `sut_path`, `commit`, `updated`, and `external_references`. Per-property evidence files inherit context from `property-catalog.md` and do not need their own frontmatter. See `references/scratchbook-setup.md`.
+ 
+-These outputs should be concrete enough for the antithesis plugin to use directly: `/antithesis workload` to build the harness and workload, and `/antithesis properties` to import the property catalog.
++These outputs should be concrete enough to write the Hegel or Bombadil tests from directly.
+ 
+ ## Self-Review
+ 
+@@ -154,27 +142,28 @@
+ Review criteria:
+ 
+ - `antithesis/scratchbook/sut-analysis.md` exists and covers architecture, state management, concurrency model, and failure-prone areas
+-- `antithesis/scratchbook/existing-assertions.md` exists and lists all Antithesis SDK assertions found in the codebase (or explicitly states none were found)
+-- Evidence files correctly distinguish between instrumentation that already exists in the codebase, instrumentation that is partially present, and instrumentation that is missing — no evidence file suggests adding an assertion that is already there
++- `antithesis/scratchbook/existing-assertions.md` exists and lists the property tests, fuzz targets and runtime assertions found in the codebase (or explicitly states none were found)
++- Evidence files correctly distinguish between checks that already exist in the codebase, are partially present, or are missing — no evidence file suggests adding a check that is already there
+ - `antithesis/scratchbook/property-catalog.md` exists, has provenance frontmatter per `references/scratchbook-setup.md`, and lists concrete, testable properties — not vague goals like "test failover"
+ - Every top-level artifact begins with provenance frontmatter per `references/scratchbook-setup.md`
+-- The `external_references` list reflects the user's stated scope answer; entries that were referenced have a `why` note explaining their use
+-- The scope question was asked at the start of the run, and the user's answer was passed to every sub-agent that performed analysis
++- The `external_references` list lists only sources the user named, or is empty; entries have a `why` note explaining their use
++- Any references the user named were passed to every sub-agent that performed analysis
++- No artifact plans for or suggests a hosted testing service
+ - Each property has a descriptive kebab-case slug as its canonical ID
+-- Each property has a priority and a rationale for its chosen Antithesis assertion type (`Always`, `Sometimes`, `Reachable`, etc.)
+-- Properties that need internal branch guidance or replay anchors call out likely SUT-side instrumentation points, not just workload-visible checks
+-- `antithesis/scratchbook/deployment-topology.md` exists and describes a minimal container topology — every container is justified
++- Each property has a priority and a rationale for its chosen assertion type (`Always`, `Sometimes`, `Reachable`, etc.)
++- Properties that depend on internal state call out the seam or hook the test needs, not just externally visible checks
++- `antithesis/scratchbook/deployment-topology.md` exists and describes a minimal test setup — every process and fake is justified
+ - Every cataloged property has a corresponding evidence file at `antithesis/scratchbook/properties/{slug}.md` that captures the evidence trail, relevant code paths, and key observations
+ - Each property's catalog entry includes an Open Questions list that mirrors the unresolved questions from its evidence file (short summaries; full context stays in the evidence file). Resolved questions are removed; remaining questions are tagged per `references/property-catalog.md` ("Open Questions Conventions").
+ - Each `(partial: ...)` or `(needs human input)` tag is backed by an investigation log entry in the evidence file (see `references/property-catalog.md` "Investigation Log") that records what was examined, what was found, and what wasn't. Untagged (not yet investigated) questions don't require a log entry. Unresolved questions that need human input are an acceptable outcome — they must be visible in the catalog overview, not buried in evidence files.
+ - Properties invalidated by investigation are marked in the catalog with the reason
+ - `antithesis/scratchbook/property-relationships.md` exists and groups related properties into clusters with brief notes on suspected connections and dominance
+ - Every property slug referenced in `property-relationships.md` corresponds to a property in the catalog
+-- Properties focus on timing-sensitive, concurrency-sensitive, and partial-failure scenarios where Antithesis is strongest
++- Properties focus on wide input spaces, operation sequences, concurrency and partial failure, where generated tests beat fixed examples
+ - Claimed guarantees from docs or comments are represented as properties to test, and the analysis does not state any guarantee as an established fact
+ - Any statement that a specific defect exists, taken from a bug report, cites primary evidence that the defect is real and rules out the reporter's environment or config — not just a link to the issue or a matching symptom
+ - Property evaluation was performed: `antithesis/scratchbook/evaluation/synthesis.md` exists with categorized findings
+ - Evaluation refinements have been applied to the catalog
+ - Evaluation gaps have been filled via targeted discovery, and the resulting properties are in the catalog with evidence files
+ - Evaluation biases (if any) have been presented to the user with supporting evidence
+-- The outputs are concrete enough for `/antithesis workload` and `/antithesis properties` to use directly — no ambiguous steps or missing details
++- The outputs are concrete enough to write the tests from directly — no ambiguous steps or missing details
+--- a/antithesis-research/references/deployment-topology.md
++++ b/antithesis-research/references/deployment-topology.md
+@@ -1,109 +1,48 @@
+-# Deployment Topology
++# Test Setup
+ 
+ ## Goal
+ 
+-Design the simplest container topology that covers the code you want to verify. Every extra container adds complexity and slows down Antithesis's exploration. Include only what is necessary.
++Design the simplest local setup that exercises the code you want to verify.
++Every extra process slows each case and adds a source of flakiness. Include only
++what is necessary.
+ 
+ ## External References
+ 
+-If the user named external references during scoping (see `SKILL.md` "Prerequisites and Scoping"), check them for documented production topology, deployment diagrams, sizing guidance, or topology-relevant design notes before designing the minimal Antithesis topology. The orchestrator passes the list as input.
++If the user named external references, check them for documented production topology or design notes before designing the setup. The orchestrator passes the list as input.
+ 
+-## Three Component Groups
++## Choose the Level
+ 
+-### Dependencies
++Use the first level that reaches the behavior in the property:
+ 
+-External services the SUT needs to function. Find Docker images that run, simulate, or mock them.
++1. **In process:** call the module directly with generated inputs. Fits parsers, state machines, data structures and most business logic.
++2. **In process with fakes:** replace dependencies at their client boundary. Fits retries, error handling and message ordering.
++3. **Real local processes:** start the service and its real dependency on this machine or in local containers. Fits durability, wire protocols and restart behavior.
++4. **Interface:** drive the running web or terminal interface with Bombadil.
+ 
+-Examples:
++Different properties can use different levels. Do not raise every property to the level the hardest one needs.
+ 
+-- Postgres → official `postgres` image
+-- AWS S3 → Minio
+-- Redis → official `redis` image
+-- Kafka → Redpanda or official Kafka image
++## Components
+ 
+-Prefer lightweight alternatives that are protocol-compatible. The dependency doesn't need to be production-grade — it needs to speak the right protocol.
++- **Dependencies:** for each one, choose a fake or the real thing, and say why. A fake must implement the errors and ordering the property depends on.
++- **Services:** the code under test. Reuse the project's existing test fixtures and startup scripts.
++- **Test driver:** the Hegel test or Bombadil specification that generates operations and checks properties.
+ 
+-### Services
++## Isolation
+ 
+-The processes that make up the SUT. Only package what we're actually testing. Split services between containers based on how they run in production.
+-
+-- Find existing Dockerfiles in the repo and evaluate whether they can be reused or adapted.
+-- Plan new layered Dockerfiles if needed (base image → build stage → runtime stage).
+-- Each service container should run a single process.
+-
+-### Clients
+-
+-Containers that run the test workload. These contain the test commands that exercise the SUT.
+-
+-A typical client container:
+-
+-1. Emits `setup_complete` to signal readiness
+-2. Sleeps or otherwise stays alive, letting Antithesis run test commands from the test template
+-
+-This readiness signaling happens before any test-template command runs. Do not plan for a `first_` command to emit `setup_complete`; `first_` commands are timeline actions that start only after Antithesis has already received the readiness signal.
+-
+-The client container image includes the test template directory at `/opt/antithesis/test/v1/{name}/`. Helper files or directories kept inside that template should use a `helper_` prefix so Antithesis ignores them.
+-
+-## Topology Examples
+-
+-### Simple client-server
+-
+-```text
+-+--------------------+      +--------------------+      +--------------------+
+-| workload client    | ---> | app server         | ---> | database           |
+-| (test driver)      | <--- | (SUT entrypoint)   | <--- | (dependency)       |
+-+--------------------+      +--------------------+      +--------------------+
+-                requests/responses           queries/results
+-```
+-
+-### Complex distributed system
+-
+-```text
+-                        +--------------------+
+-                        | stateful client    |
+-                        | (workload driver)  |
+-                        +---------+----------+
+-                                  |
+-                                  v
+- +--------------------+   +--------------------+   +--------------------+
+- | consensus node A   |<->| consensus node B   |<->| consensus node C   |
+- +---------+----------+   +---------+----------+   +---------+----------+
+-           |                        |                        |
+-           +-----------+------------+------------+-----------+
+-                       |                         |
+-                       v                         v
+-             +--------------------+    +--------------------+
+-             | minio s3 storage   |    | redis cache        |
+-             +--------------------+    +--------------------+
+-```
+-
+-## Simplicity Principle
+-
+-The less you deploy to Antithesis while still covering the code you want to verify, the better performance and bug-finding. Every container adds state space. Every network link adds interleavings. Keep it minimal.
++Each case needs fresh state: a new instance, temporary directory or database schema. State left over from an earlier case makes failures impossible to replay or shrink.
+ 
+ ## Replica Decisions
+ 
+-- If testing consensus (e.g., Raft), run at least 3 replicas. Consensus algorithms need a quorum to exercise interesting behaviors.
+-- If testing a concurrent data structure, a simple client/server may suffice.
++- If testing consensus (e.g., Raft), use at least 3 replicas. Consensus algorithms need a quorum to exercise interesting behaviors. Prefer in-process replicas over an in-memory transport.
++- If testing a concurrent data structure, one instance with several clients may suffice.
+ - If testing replication, run enough replicas to have a meaningful replication topology (typically 2-3).
+ 
+-## SDK Selection
+-
+-Determine which Antithesis Language SDKs you need based on the languages used in the SUT and workload. Refer to the SDK reference and Instrumentation overview docs (available via `snouty docs`).
+-
+-The workload client always needs the SDK to emit assertions. The SUT services may also need instrumentation for deeper coverage.
+-
+-## Document the Plan
++## Output
+ 
+-Write to `antithesis/scratchbook/deployment-topology.md`. Begin with provenance frontmatter per `references/scratchbook-setup.md`. For each component, document:
++Write the setup to `antithesis/scratchbook/deployment-topology.md`. Begin with provenance frontmatter per `references/scratchbook-setup.md`. For each component, document:
+ 
+-- Container name
+-- Image source (existing Dockerfile, official image, or new Dockerfile to create)
+-- Role (dependency, service, or client)
+-- What it runs
+-- Network connections to other containers
++- Name and role (dependency, service, or test driver)
++- Whether it is real or a fake, and what the fake leaves out
++- How it starts, and how its state is reset between cases
++- Which properties need it
+ - Replica count (if more than one)
+-
+-## Output
+-
+-Write the topology plan to `antithesis/scratchbook/deployment-topology.md`, including provenance frontmatter (see `references/scratchbook-setup.md`).
+--- a/antithesis-research/references/faults.md
++++ b/antithesis-research/references/faults.md
+@@ -2,177 +2,46 @@
+ 
+ ## Goal
+ 
+-Understand the types of faults Antithesis can inject so that SUT analysis and
+-property discovery are grounded in what the platform actually does to your system.
++Decide which faults each property needs and how a local test will create them,
++so that SUT analysis and property discovery name failures a test can reproduce.
+ 
+-## Fault Categories
++## Creating Faults Locally
+ 
+-Antithesis injects faults at the **container level** — everything in a container
+-shares the same fate. Placing two services in one container means they will never
+-see faults in their communication with each other. Separate containers can be
+-faulted independently.
+-
+-### Network Faults
+-
+-Network faults disrupt packet delivery between containers. Incoming and outgoing
+-packets are treated independently, so all network faults are potentially
+-**asymmetric** (one direction disrupted while the other works).
+-
+-Baseline latency
+-: Always-on simulated network delay and a low baseline packet drop rate. Not a
+-fault event — this is the environment's normal behavior.
+-
+-Congestion
+-: Periods of elevated packet loss and latency drawn from a high-latency
+-distribution. Packets are often reordered.
+-
+-Basic network faults
+-: Two containers temporarily lose their connection, simulating transient
+-equipment failure within a rack or availability zone. Can slow, drop, or
+-suspend packet delivery on a per-stream basis.
+-
+-Partitions
+-: Containers are split into groups. Communication within a group is normal;
+-communication between groups is disrupted. Configurable by frequency,
+-symmetry, group count, and duration. Other network faults (e.g. latency)
+-remain active during partitions.
+-
+-Bad nodes
+-: One or more containers lose the ability to communicate. Affects inbound,
+-outbound, or both directions. May affect multiple containers simultaneously.
+-
+-For partitions and bad-node faults, disruption can take several forms: all
+-packets dropped (complete disconnection), packets held until the fault expires
+-then delivered at once, or packets delivered with added latency and
+-probabilistic drops.
+-
+-### Node Faults
+-
+-Node hang
+-: A container becomes totally unresponsive for a temporary period, then resumes.
+-
+-Node throttling
+-: A container's CPU is limited, making it slow and less responsive as if under
+-heavy load. Surfaces bugs that load testing or DoS attacks would find.
+-
+-Node termination
+-: A container is either gracefully shut down or crash-killed, then restored
+-after a random delay. Restarted containers may get new IP addresses and may
+-lose non-durable filesystem state. **Disabled by default** — see
+-[Process Fault Availability](#process-fault-availability).
+-
+-### Clock Faults
+-
+-Clock jitter
+-: The system clock jumps forward or backward, simulating daylight savings, leap
+-seconds, or timezone changes. Affects all containers equally (exception to the
+-per-container rule). Low-level intrinsics like `__rdtsc()` are unaffected.
+-
+-### Other Faults
+-
+-Thread pausing
+-: Individual threads are paused briefly, causing unexpected interleavings.
+-Requires [instrumentation](https://antithesis.com/docs/reference/instrumentation/coverage_instrumentation.md).
+-
+-CPU modulation
+-: The simulated processor clock speed and instruction-level performance
+-characteristics change, altering the execution order of concurrent threads.
+-Can trigger some of the same bugs as thread pausing without requiring
+-instrumentation.
+-
+-Custom faults
+-: User-defined scripts or programs invoked by the fault injector at random
+-intervals. Common uses: toggling admin config, triggering compaction/GC,
+-forking background processes. Custom faults can use the Antithesis SDK to draw
+-random numbers for probabilistic behavior.
+-
+-## Fault Availability
+-
+-Not all fault types are enabled by default. The set of enabled faults depends on
+-the tenant configuration and the launcher used to launch runs. For example, node
+-termination (kill/stop) and clock faults are commonly disabled in default
+-configurations.
+-
+-If a property or test depends on a specific fault type being active (e.g. crash
+-recovery requires node termination, clock-sensitive logic requires clock jitter),
+-flag it as a requirement in the property catalog and confirm with the user that
+-the fault is enabled for their tenant. Properties that depend on disabled faults
+-will not be exercised and may show as unfound or vacuously passing.
+-
+-Customers can adjust fault availability by contacting Antithesis support.
+-Alternatively, some fault scenarios can be approximated via test commands, custom
+-faults, or other mechanisms available in the environment.
+-
+-## Requesting Quiet Periods with `ANTITHESIS_STOP_FAULTS`
+-
+-Antithesis provides a global **stop-faults API** to temporarily pause all fault
+-injection across all containers. This gives the entire system a recovery window
+-to reach a stable state.
+-
+-### How It Works
+-
+-The environment automatically injects an `ANTITHESIS_STOP_FAULTS` binary into
+-every container and sets the corresponding environment variable. To request a
+-quiet period:
+-
+-```bash
+-[ "${ANTITHESIS_STOP_FAULTS}" ] && "${ANTITHESIS_STOP_FAULTS}" <DURATION_SECONDS>
+-```
+-
+-The guard clause (`[ "${ANTITHESIS_STOP_FAULTS}" ]`) lets the script run
+-harmlessly outside the Antithesis environment (e.g. during local testing).
+-
+-When invoked:
+-
+-1. **All faults stop** — network faults are restored, node faults are cleared,
+-   and no new faults are injected for the requested duration.
+-2. **Containers are restored** — killed or stopped containers are restarted, but
+-   they take some time to become fully operational.
+-3. **Faults resume automatically** after the requested duration elapses.
+-4. **Overlapping requests merge** — if multiple calls overlap, the quiet period
+-   extends to cover the largest interval.
+-
+-### Using Quiet Periods for Liveness Checks
+-
+-The `eventually_` test command prefix runs with faults paused, but Antithesis
+-does not resume testing on that branch afterward — it is a terminal check. When
+-you need a **mid-run liveness check** that allows testing to continue afterward,
+-use `ANTITHESIS_STOP_FAULTS` instead.
+-
+-A typical pattern in a driver command:
+-
+-1. Run workload operations while faults are active.
+-2. Call `ANTITHESIS_STOP_FAULTS` with enough seconds for the system to recover.
+-3. Wait for the system to stabilize (poll for health, retry reads, etc.).
+-4. Assert liveness properties (e.g. "all replicas eventually converge",
+-   "queued work is eventually processed").
+-5. Resume the workload — faults will restart automatically after the quiet period.
+-
+-This is especially useful during **rolling operations** (upgrades, config
+-changes, migrations) where you want to verify the system recovers to a healthy
+-state at each step before continuing, without ending the test branch.
+-
+-### When to Use Which
+-
+-| Mechanism                | Faults paused? | Test continues after? | Use case                                    |
+-| ------------------------ | -------------- | --------------------- | ------------------------------------------- |
+-| `eventually_` command    | Yes            | No (terminal branch)  | Final liveness validation                   |
+-| `finally_` command       | Yes            | No (terminal branch)  | Post-driver invariant checks                |
+-| `ANTITHESIS_STOP_FAULTS` | Yes            | Yes (faults resume)   | Mid-run recovery checks, rolling operations |
++Prefer the cheapest method that reaches the real code path. Make the choice and
++timing of each fault part of the generated case, so a failure shrinks and
++replays.
++
++| Fault | How a local test can create it |
++|---|---|
++| Dependency error, timeout or malformed reply | A fake at the client boundary that returns a generated outcome |
++| Lost, duplicated, delayed or reordered message | An in-memory transport that applies a generated delivery schedule |
++| Partial write or full disk | A storage fake that fails or truncates at a generated operation |
++| Crash and restart | Stop at a generated step, discard in-memory state, then reopen from the same storage. Kill a real child process when durability itself is under test |
++| Slow or paused component | A fake that holds its reply until the test releases it |
++| Clock jump or expiry | An injected clock advanced by generated amounts |
++| Unlucky interleaving | Explicit yield points or a controllable scheduler; otherwise repeated runs with real threads, recorded as weaker evidence |
++
++A fake shows how the SUT handles the outcome the fake returns. It does not show
++that the real dependency behaves that way. Record that limit in the property's
++evidence file.
++
++If a property needs a fault that no local test can create reliably, keep it in
++the catalog, mark it untested and say what is missing. Do not weaken the
++property to fit the tools.
++
++## Checking Recovery
++
++To check that the system recovers, stop injecting faults, let pending work
++finish, then assert the recovered state. Bound the wait by steps or by an
++injected clock rather than by wall time where possible.
+ 
+ ## Relevance to Research
+ 
+ When discovering properties, consider:
+ 
+-- **Safety properties** should hold even while faults are active. Network
+-  partitions, node hangs, clock jumps, and throttling are the default tools
+-  Antithesis uses to stress safety guarantees.
+-- **Liveness properties** typically need a quiet period to verify. Note whether
+-  the property can be checked with an `eventually_` command or needs
+-  `ANTITHESIS_STOP_FAULTS` for mid-run verification.
+-- **Recovery properties** (crash recovery, restart correctness) require node
+-  termination faults, which must be explicitly enabled. Flag these in the
+-  property catalog.
+-- **Custom faults** may be needed for application-level fault scenarios (e.g.
+-  injecting bad config, triggering leader election via admin API). Note these
+-  during SUT analysis.
++- **Safety properties** should hold while faults are active. Check them after
++  every step.
++- **Liveness properties** need faults to stop first. Note the bound within which
++  progress must happen.
++- **Recovery properties** need a crash or restart step and storage that survives
++  it. Note which state is durable.
+--- a/antithesis-research/references/property-catalog.md
++++ b/antithesis-research/references/property-catalog.md
+@@ -2,7 +2,7 @@
+ 
+ ## Provenance
+ 
+-The property catalog is a snapshot — it reflects the codebase at the time of analysis. Begin the output file with the standard provenance frontmatter defined in `references/scratchbook-setup.md`. When updating an existing catalog (adding properties, revising after triage), refresh `commit` and `updated` to reflect the current codebase state.
++The property catalog is a snapshot — it reflects the codebase at the time of analysis. Begin the output file with the standard provenance frontmatter defined in `references/scratchbook-setup.md`. When updating an existing catalog (adding properties, revising after test failures), refresh `commit` and `updated` to reflect the current codebase state.
+ 
+ ## Property Types
+ 
+@@ -12,7 +12,7 @@
+ 
+ ## Core Methodology
+ 
+-Establish an invariant. Run a workload. Let Antithesis inject faults and explore code paths. Assert the invariant still holds.
++Establish an invariant. Generate inputs, operations and faults. Assert the invariant still holds.
+ 
+ This cycle applies to every property: define what should be true, exercise the system, and check that it remains true under adversarial conditions.
+ 
+@@ -24,7 +24,7 @@
+ 
+ ## Cross-Reference Closed Issues as Regression Targets
+ 
+-A recently-fixed bug is a great Antithesis test because the fix may not cover all edge cases. Confirm the real root cause and mechanism from the fix and the discussion before turning a closed issue into a property — the report's own description of the cause is a lead, not the confirmed mechanism, and some issues close as "not a bug" or user error and describe no system defect at all (see `references/validating-claims.md`). For each closed bug in the target area:
++A recently-fixed bug is a great property to test because the fix may not cover all edge cases. Confirm the real root cause and mechanism from the fix and the discussion before turning a closed issue into a property — the report's own description of the cause is a lead, not the confirmed mechanism, and some issues close as "not a bug" or user error and describe no system defect at all (see `references/validating-claims.md`). For each closed bug in the target area:
+ 
+ - What was the root cause?
+ - What timing or fault condition triggered it?
+@@ -44,8 +44,8 @@
+ |---|---|
+ | **Type** | Safety / Liveness / Reachability |
+ | **Property** | One sentence: what guarantee are we testing? |
+-| **Invariant** | What Antithesis SDK assertion(s)? Be specific about what is checked and how. Include why that assertion type matches the property semantics. |
+-| **Antithesis Angle** | How does fault injection interact with this? What timing/interleaving does it explore? |
++| **Invariant** | What assertion(s)? Be specific about what is checked and how. Include why that assertion type matches the property semantics. |
++| **Test Approach** | Hegel, Bombadil or a fixed test? What is generated: inputs, operation order, faults, timing? |
+ | **Why It Matters** | Real-world impact. Link to issues if applicable. |
+ 
+ **Open Questions:**
+@@ -59,9 +59,9 @@
+ 
+ A property's catalog entry — its prose fields *and* its Open Questions list together — is the honest summary of what the analysis knows. The fields describe what the property is and why; the Open Questions list describes what's uncertain about it. Both parts do work. Don't overload one to compensate for the other.
+ 
+-In particular, don't write a firm claim in **Property**, **Invariant**, **Antithesis Angle**, or **Why It Matters** that the Open Questions list contradicts. That's internally inconsistent, and a reviewer who notices will distrust the rest of the catalog. The fix is to write the prose at the level of generality the analysis actually supports — not to stuff parenthetical hedges into the field. If a key term in the property's prose has an unresolved meaning, the term can stay; the question goes in the Open Questions list and the reader knows to treat the term parametrically.
++In particular, don't write a firm claim in **Property**, **Invariant**, **Test Approach**, or **Why It Matters** that the Open Questions list contradicts. That's internally inconsistent, and a reviewer who notices will distrust the rest of the catalog. The fix is to write the prose at the level of generality the analysis actually supports — not to stuff parenthetical hedges into the field. If a key term in the property's prose has an unresolved meaning, the term can stay; the question goes in the Open Questions list and the reader knows to treat the term parametrically.
+ 
+-The assertion type in **Invariant** (`Always`, `Sometimes(cond)`, etc.) is the one place where there's no parametric option: it's a discrete commitment. If you can't decide between two assertion types, the property isn't ready for the catalog — pick one (using "Choosing the Right Antithesis Assertion" below) or split into two properties.
++The assertion type in **Invariant** (`Always`, `Sometimes(cond)`, etc.) is the one place where there's no parametric option: it's a discrete commitment. If you can't decide between two assertion types, the property isn't ready for the catalog — pick one (using "Choosing the Right Assertion" below) or split into two properties.
+ 
+ **Example.** The analysis identified an open question about what "acknowledged" means in this codebase but pinned down everything else about the property.
+ 
+@@ -99,7 +99,7 @@
+ - **Exhaust investigation before tagging `(needs human input)`:** the tag means "I tried, the code/docs don't have the answer." The self-review criterion in `SKILL.md` requires the evidence file's investigation log to back this up. Skipping investigation and immediately tagging gets caught at review.
+ - **Resolved questions drop out:** once a question is answered, remove it from the list. If the answer changes the property — different invariant, different assertion type, different scope — update the affected catalog fields accordingly. Even if the prose was already written parametrically (per "Honest Summaries"), the resolution often makes specific terms more precise; revise the prose if the new precision changes what the field claims.
+ - **Priority is independent of open questions:** a high-priority property may have many open questions; a low-priority property may have none. Open Questions surface uncertainty about a property's claims; they don't lower its value. Don't deprioritize a property because its Open Questions list is busy.
+-- **Per-property vs. catalog-wide:** this list is per-property — it holds questions about a specific property's claims. Catalog-wide questions (about the analysis itself, the deployment topology, the scope of testing) belong under the file-level `Open Questions` heading per `references/scratchbook-setup.md`.
++- **Per-property vs. catalog-wide:** this list is per-property — it holds questions about a specific property's claims. Catalog-wide questions (about the analysis itself, the test setup, the scope of testing) belong under the file-level `Open Questions` heading per `references/scratchbook-setup.md`.
+ 
+ Example of a populated list (one bullet per state — untagged, partial, needs-human-input):
+ 
+@@ -111,21 +111,21 @@
+ - What does "acknowledged" mean in this codebase — fsync'd to leader, or replicated to quorum? `(needs human input)`
+ ```
+ 
+-## Choosing the Right Antithesis Assertion
++## Choosing the Right Assertion
+ 
+-Antithesis assertions are not traditional crash-on-failure assertions. Failed Antithesis assertions do not terminate the program; they report property outcomes and guide exploration. That makes them safe to place in workload code and, when useful, production code paths. Outside Antithesis, SDKs are designed for minimal overhead and many languages support build-time or runtime disable modes.
++These types describe what a property means. They are not library functions: write each one with the test tool's own assertions. A type that must be seen at least once needs a count kept across the whole run and checked at the end, because no single case can fail it.
+ 
+ For every property, explicitly note which assertion type should implement it and why:
+ 
+ - **`Always`**: Use for safety and correctness invariants that must hold every time the check runs. Example: "an acknowledged write is never lost once committed."
+ - **`AlwaysOrUnreachable`**: Use for invariants on optional, rare, or workload-dependent paths where "never executed" is acceptable but any execution must satisfy the invariant. Example: "if a follower serves a stale-read fast path, its read timestamp is still safe."
+ - **`Sometimes(cond)`**: Use for liveness/progress properties and for non-trivial semantic states that should become true at least once during a run. The condition must itself be meaningful. Example: "leader election completes" or "a degraded-but-recoverable mode is observed." Do not use `Sometimes` for invariants that must hold on every evaluation, and treat `Sometimes(true, ...)` as a smell that should instead be `Reachable(...)`.
+-- **`Reachable`**: Use for pure reachability goals where the fact of hitting a code path, branch result, or outcome helps Antithesis focus on interesting areas of the code to search. Prefer meaningful outcomes over broad path-entry markers. Example: "snapshot completed successfully" or "the compaction path emitted its no-op result."
++- **`Reachable`**: Use for pure reachability goals where the run must hit a code path, branch result, or outcome for its other checks to mean anything. Prefer meaningful outcomes over broad path-entry markers. Example: "snapshot completed successfully" or "the compaction path emitted its no-op result."
+ - **`Unreachable`**: Use for impossible states and critical failure paths that must never be observed. Example: "the data-corruption guardrail trips" or "an internal panic recovery path is entered."
+ 
+-`Sometimes(cond)` assertions deserve extra attention in the catalog. They are more informative than generic line coverage because they can describe interesting situations, not just locations, and Antithesis uses them as exploration hints and replay checkpoints. Add them when you want to confirm the system reaches rare, tricky, or high-value semantic states.
++`Sometimes(cond)` and `Reachable` deserve extra attention in the catalog. They show that the generator reaches the rare or tricky states the other properties are about. Without them, an `Always` property can pass without ever being exercised.
+ 
+-When a state is dangerous, timing-sensitive, hard to observe externally, or useful as a branch or replay anchor, record that the property likely needs SUT-side instrumentation rather than workload-only checks.
++When a state is dangerous, timing-sensitive or hard to observe externally, record the seam or hook the test needs to see it.
+ 
+ Every planned assertion message must be unique and specific. Do not model a broad property by reusing one assertion message at multiple unrelated callsites; split it into distinct properties or explicit sub-properties instead.
+ 
+@@ -138,7 +138,7 @@
+ 
+ ## How Many Properties
+ 
+-Aim for at least 15 properties. Enough to be comprehensive, not so many that the catalog is overwhelming. Group related properties together. Start with high impact properties.
++Let the risk decide the number. Cover every high-risk area, and do not add weak properties to reach a count. Group related properties together. Start with high impact properties.
+ 
+ ## Organizing the Catalog
+ 
+@@ -185,7 +185,7 @@
+ A few rules for the log:
+ 
+ - **Persistence.** Log entries stay in the evidence file after the question resolves — they are audit trail, not working memory. They prove the criterion was met. A future reviewer or a re-investigation pass can read them.
+-- **Multi-pass investigation.** If a question is re-investigated (e.g., during evaluation refinement or post-triage iteration), append a new section under the same `####` heading rather than rewriting. Date or context the new entry so the sequence is clear.
++- **Multi-pass investigation.** If a question is re-investigated (e.g., during evaluation refinement or after a test failure), append a new section under the same `####` heading rather than rewriting. Date or context the new entry so the sequence is clear.
+ - **Required vs. illustrative fields.** The Examined / Found / Not found / Conclusion structure is the recommended template; deviate when the question doesn't fit. The reviewer's bar is "I can tell what was tried and what was missing," not "I can tick four labeled fields."
+ 
+ This makes the "attempted" check in `SKILL.md` self-review verifiable: a reviewer can confirm that each `(partial: ...)` or `(needs human input)` tag has a real investigation behind it.
+--- a/antithesis-research/references/property-discovery.md
++++ b/antithesis-research/references/property-discovery.md
+@@ -139,7 +139,7 @@
+ - The path to `antithesis/scratchbook/existing-assertions.md` — read this before
+   writing evidence files; for each property, note which assertions already exist
+   vs. which are missing
+-- The list of user-named external references with their `why` notes (from the scope question), so the agent can consult them as part of its analysis — treat each as a lead to validate, not a fact (see `references/validating-claims.md`)
++- The list of user-named external references with their `why` notes, so the agent can consult them as part of its analysis — treat each as a lead to validate, not a fact (see `references/validating-claims.md`)
+ - These instructions:
+ 
+ > Examine the codebase through the lens of your assigned attention focus. Produce
+@@ -164,7 +164,7 @@
+   the others search it.
+ - The path to `antithesis/scratchbook/existing-assertions.md`
+ - Access to the codebase
+-- The list of user-named external references with their `why` notes (from the scope question), so the agent can consult them as part of its analysis — treat each as a lead to validate, not a fact (see `references/validating-claims.md`)
++- The list of user-named external references with their `why` notes, so the agent can consult them as part of its analysis — treat each as a lead to validate, not a fact (see `references/validating-claims.md`)
+ 
+ ### Agent Output
+ 
+@@ -190,7 +190,7 @@
+   stage, questions are typically untagged — they haven't been investigated
+   yet. The synthesis "Investigate Open Questions" step adds tags.
+ - If a question you raised would contradict a prose claim you'd otherwise
+-  write in **Property**, **Invariant**, **Antithesis Angle**, or **Why It
++  write in **Property**, **Invariant**, **Test Approach**, or **Why It
+   Matters**, write the prose at the level of generality the analysis
+   supports — don't overcommit to an answer the Open Questions list says is
+   uncertain. The list does the work of surfacing uncertainty; the prose
+@@ -229,7 +229,7 @@
+   evidence, code paths, or failure mechanisms into clusters. Note any suspected
+   dominance (where one property likely implies another). This is lightweight —
+   flag connections you noticed during synthesis, don't do deep analysis.
+-- **Apply provenance frontmatter:** Write `sut_path`, current `commit`, today's `updated`, and the list of `external_references` (from the user's scope answer) to `property-catalog.md` and `property-relationships.md` per `references/scratchbook-setup.md`.
++- **Apply provenance frontmatter:** Write `sut_path`, current `commit`, today's `updated`, and the list of `external_references` (the ones the user named, or empty) to `property-catalog.md` and `property-relationships.md` per `references/scratchbook-setup.md`.
+ - **Investigate open questions:** see "Investigate Open Questions" below.
+ 
+ #### Investigate Open Questions
+--- a/antithesis-research/references/property-evaluation.md
++++ b/antithesis-research/references/property-evaluation.md
+@@ -30,33 +30,31 @@
+ flags replication lag as high-risk (section X) but no property in the catalog
+ tests read-after-write consistency under replication delay."
+ 
+-### 1. Antithesis Fit
++### 1. Test Fit
+ 
+-Evaluate whether each property is in Antithesis's sweet spot. Antithesis excels
+-at exploring state spaces that deterministic tests cannot reach:
++Evaluate whether each property needs generated tests. They earn their cost where
++fixed examples cannot cover the space:
+ 
+-- Timing-sensitive scenarios (race conditions, ordering dependencies)
+-- Concurrency-sensitive scenarios (parallel access, lock contention)
+-- Partial failure scenarios (network partitions, node crashes, restarts)
+-- Combinatorial state exploration (interleavings, fault combinations)
+-
+-For each property, ask: does testing this property require exploring a state
+-space that deterministic tests can't cover? If the invariant can be fully
+-verified by a unit test with fixed inputs, it's not an Antithesis property — it's
+-consuming search budget that could go toward properties where fault injection
+-matters.
+-
+-Also check the inverse: are there properties where the catalog underestimates
+-Antithesis's value? A property marked low-priority because "the happy path works"
+-might be high-value precisely because Antithesis can explore the unhappy paths
+-that nobody tests.
++- Wide input spaces (parsers, encoders, numeric boundaries, configuration)
++- Operation sequences (state machines, retries, restarts)
++- Concurrency and ordering (parallel access, message delivery)
++- Combinations of faults with any of these
++
++For each property, ask: would a handful of fixed inputs verify this fully? If so,
++mark it as an ordinary unit test. Keep it, but do not spend a generated test on
++it.
++
++Also check the inverse: are there properties marked low-priority because "the
++happy path works" that generated sequences would stress in ways nobody tests?
+ 
+ Flag:
+ 
+-- Properties that are really unit test or integration test territory
++- Properties that a fixed unit or integration test covers fully
+ - Properties where the assertion type doesn't match the testing mode (e.g., a
+   `Sometimes` that would need astronomically unlikely timing to trigger)
+-- Properties where Antithesis's value is underestimated
++- Properties assigned to the wrong tool: Hegel for code, Bombadil for web or
++  terminal interfaces
++- Properties whose value is underestimated
+ 
+ ### 2. Coverage Balance
+ 
+@@ -90,7 +88,7 @@
+ 
+ Also check for balance across assertion types. A catalog with 15 `Always`
+ assertions and no `Sometimes` assertions is probably missing liveness properties.
+-A catalog with no `Reachable` assertions may not be guiding Antithesis toward
++A catalog with no `Reachable` assertions cannot show that its tests reach the
+ interesting code paths.
+ 
+ ### 3. Implementability
+@@ -101,17 +99,15 @@
+ For each property, ask:
+ 
+ - Can the invariant be observed from the workload, or does it require internal
+-  state that isn't exposed? If the latter, is the suggested SUT-side
+-  instrumentation feasible given the codebase?
++  state that isn't exposed? If the latter, is the suggested seam or hook
++  feasible given the codebase?
+ - Does the deployment topology support the failure scenarios the property needs?
+-  A property about network partition behavior requires that the relevant services
+-  be in separate containers.
++  A property about lost messages requires a transport the test can control.
+ - Can the workload construct the operation sequences needed to exercise the
+   property? Some properties require specific preconditions that may be
+   impractical to set up reliably.
+ - Are there resource or timing constraints that make the property impractical?
+-  A property that requires sustaining high throughput for minutes may not work
+-  within Antithesis timeline limits.
++  A property that needs minutes per case cannot run thousands of cases.
+ 
+ Flag:
+ 
+@@ -142,7 +138,7 @@
+    under a combination of conditions no single lens would construct.
+ 
+ 3. **Cross-cut the lenses.** Look for issues that span multiple evaluation
+-   domains. A property that Antithesis Fit says is high-value but
++   domains. A property that Test Fit says is high-value but
+    Implementability says is infeasible — is there a different formulation that
+    captures the same risk and is feasible?
+ 
+@@ -178,8 +174,8 @@
+ 
+ **Wildcard agent:** Receives the same inputs (including the user-named external
+ references and the `sut_path`/`commit`/date for provenance frontmatter) plus a
+-one-line summary of each other lens (e.g., "Lens 1: Antithesis Fit — evaluates
+-whether properties are in Antithesis's sweet spot vs. unit/integration test
++one-line summary of each other lens (e.g., "Lens 1: Test Fit — evaluates
++whether properties need generated tests or are unit/integration test
+ territory"). Does not receive the detailed guidance for other lenses. Same
+ provenance-frontmatter instruction as the standard agent applies.
+ 
+@@ -305,7 +301,7 @@
+ 
+ ## Output
+ 
+-- `antithesis/scratchbook/evaluation/antithesis-fit.md`
++- `antithesis/scratchbook/evaluation/test-fit.md`
+ - `antithesis/scratchbook/evaluation/coverage-balance.md`
+ - `antithesis/scratchbook/evaluation/implementability.md`
+ - `antithesis/scratchbook/evaluation/wildcard.md`
+--- a/antithesis-research/references/scratchbook-artifacts.md
++++ b/antithesis-research/references/scratchbook-artifacts.md
+@@ -1,6 +1,6 @@
+ # Scratchbook Artifacts
+ 
+-This document defines the artifact format contract for the Antithesis scratchbook. Skills that produce or consume scratchbook artifacts should reference this document to ensure consistency.
++This document defines the artifact format contract for the scratchbook. Skills that produce or consume scratchbook artifacts should reference this document to ensure consistency.
+ 
+ ## Artifact Set
+ 
+@@ -8,10 +8,10 @@
+ 
+ | Artifact | Producer | Consumers | Purpose |
+ |---|---|---|---|
+-| `sut-analysis.md` | research | setup, workload | System architecture, components, data flows, failure-prone areas |
+-| `existing-assertions.md` | research | discovery, evaluation | Scan of existing Antithesis SDK assertions in the codebase |
+-| `deployment-topology.md` | research | setup | Minimal container topology for the Antithesis environment |
+-| `property-catalog.md` | research | workload, refinement (future) | Concise, scannable catalog of testable properties with priorities |
++| `sut-analysis.md` | research | test author | System architecture, components, data flows, failure-prone areas |
++| `existing-assertions.md` | research | discovery, evaluation | Scan of existing property tests, fuzz targets and runtime assertions |
++| `deployment-topology.md` | research | test author | Smallest local test setup |
++| `property-catalog.md` | research | test author, refinement (future) | Concise, scannable catalog of testable properties with priorities |
+ | `property-relationships.md` | research | refinement (future) | Suspected clusters and connections between properties |
+ | `properties/{slug}.md` | research | refinement (future) | Per-property evidence trail and context |
+ | `evaluation/synthesis.md` | research | refinement (future) | Categorized evaluation findings and actions taken |
+@@ -19,7 +19,7 @@
+ 
+ ## Provenance
+ 
+-Every top-level artifact begins with YAML provenance frontmatter recording `sut_path`, `commit`, `updated`, and `external_references`. The format is defined in `references/scratchbook-setup.md`. Downstream consumers (the antithesis plugin's `/antithesis workload` and `/antithesis properties`) verify this provenance against the user's current target before consuming the artifacts. An artifact lacking frontmatter is treated as legacy.
++Every top-level artifact begins with YAML provenance frontmatter recording `sut_path`, `commit`, `updated`, and `external_references`. The format is defined in `references/scratchbook-setup.md`. Check this provenance against the current target before using the artifacts. An artifact lacking frontmatter is treated as legacy.
+ 
+ ## Layout
+ 
+@@ -36,7 +36,7 @@
+     ...
+   evaluation/
+     synthesis.md
+-    antithesis-fit.md
++    test-fit.md
+     coverage-balance.md
+     implementability.md
+     wildcard.md
+--- a/antithesis-research/references/scratchbook-setup.md
++++ b/antithesis-research/references/scratchbook-setup.md
+@@ -2,15 +2,15 @@
+ 
+ ## Initializing the Workspace
+ 
+-Create the `antithesis/` directory at the repo root (or a user-specified location) to hold all Antithesis-related configuration, code, and research artifacts.
++Create the `antithesis/` directory at the repo root (or a user-specified location) to hold the research artifacts.
+ 
+-Create the `antithesis/scratchbook/` subdirectory for the Antithesis scratchbook.
++Create the `antithesis/scratchbook/` subdirectory for the scratchbook.
+ 
+ If the directory or scratchbook files already exist, preserve them and extend them instead of overwriting them.
+ 
+ ## Provenance Frontmatter
+ 
+-Every top-level artifact in the scratchbook must begin with YAML frontmatter recording what the artifact describes — which SUT, at what version, on what date, and which external references were consulted. This lets future readers and downstream consumers (the antithesis plugin's `/antithesis workload` and `/antithesis properties`) confirm the artifact still applies to the user's current target.
++Every top-level artifact in the scratchbook must begin with YAML frontmatter recording what the artifact describes — which SUT, at what version, on what date, and which external references were consulted. This lets future readers confirm the artifact still applies to the user's current target.
+ 
+ ```yaml
+ ---
+@@ -23,9 +23,9 @@
+ ---
+ ```
+ 
+-If the user said "just this directory" when asked the scope question, write `external_references: []`. The empty list means the question was asked and explicitly answered with no external references.
++If the user named no external references, write `external_references: []`. Do not ask for them.
+ 
+-Downstream consumers (the antithesis plugin's `/antithesis workload` and `/antithesis properties`) read whatever provenance fields are present in an artifact and describe what they find. They do not enforce a rigid schema match — older artifacts with fewer fields, or no frontmatter at all, are not "broken." An artifact lacking provenance frontmatter entirely predates this convention; downstream skills handle that case by simply describing what they found.
++Older artifacts with fewer fields, or no frontmatter at all, are not "broken." Use what is present.
+ 
+ Top-level artifacts requiring this frontmatter:
+ 
+@@ -40,34 +40,34 @@
+ The rule applies uniformly even to artifacts whose `external_references` mirror another source. Two cases worth naming:
+ 
+ - `property-relationships.md` is derivative of `property-catalog.md` (same write moment, same context). Copy `external_references` from the catalog when writing it.
+-- `existing-assertions.md` is a fresh codebase scan written by the orchestrator inline (research SKILL.md workflow item 4), before discovery runs. There is no upstream artifact to copy from — the orchestrator writes the user's scope answer directly.
++- `existing-assertions.md` is a fresh codebase scan written by the orchestrator inline (research SKILL.md workflow item 4), before discovery runs. There is no upstream artifact to copy from — the orchestrator writes the references the user named directly.
+ 
+-In both cases, the resulting `external_references` matches the user's answer for this run. Uniformity simplifies downstream verification — one rule, applied everywhere — at negligible cost.
++In both cases, the resulting `external_references` matches what the user named for this run. Uniformity simplifies downstream verification — one rule, applied everywhere — at negligible cost.
+ 
+ Per-property evidence files (`properties/{slug}.md`) inherit context from `property-catalog.md` and do not need their own frontmatter.
+ 
+ When updating an existing artifact, refresh `commit` and `updated` to reflect the current codebase state. Add new entries to `external_references` if additional sources were consulted; do not remove existing entries (the artifact already reflects them).
+ 
+-## What the Antithesis Scratchbook Is For
++## What the Scratchbook Is For
+ 
+-The Antithesis scratchbook is the central location for durable Antithesis handoff artifacts. Use it to:
++The scratchbook is the central location for durable handoff artifacts. Use it to:
+ 
+-- Persist codebase-specific Antithesis analysis across conversation turns
+-- Share canonical inputs and outputs across `antithesis-research` and the antithesis plugin's `/antithesis workload` and `/antithesis properties`
++- Persist codebase-specific analysis across conversation turns
++- Share canonical inputs and outputs between this research and the tests written from it
+ - Record assumptions and open questions in the same files as the decisions they affect
+ 
+ ## Writing Research Outputs
+ 
+-All research outputs should be written as markdown files in the Antithesis scratchbook. Use the following naming conventions:
++All research outputs should be written as markdown files in the scratchbook. Use the following naming conventions:
+ 
+ - `antithesis/scratchbook/sut-analysis.md` — System architecture, components, data flows, and attack surfaces
+-- `antithesis/scratchbook/existing-assertions.md` — Scan of existing Antithesis SDK assertions in the codebase
++- `antithesis/scratchbook/existing-assertions.md` — Scan of existing property tests, fuzz targets and runtime assertions
+ - `antithesis/scratchbook/property-catalog.md` — Catalog of testable properties with priorities and scoring
+-- `antithesis/scratchbook/deployment-topology.md` — Container topology plan for the Antithesis environment
++- `antithesis/scratchbook/deployment-topology.md` — Local test setup plan
+ - `antithesis/scratchbook/property-relationships.md` — Suspected clusters and connections between properties
+ - `antithesis/scratchbook/properties/{slug}.md` — Per-property evidence files (one per cataloged property)
+ - `antithesis/scratchbook/evaluation/synthesis.md` — Categorized evaluation findings and actions taken
+-- `antithesis/scratchbook/evaluation/{lens}.md` — Per-lens evaluation evidence (antithesis-fit, coverage-balance, implementability, wildcard)
++- `antithesis/scratchbook/evaluation/{lens}.md` — Per-lens evaluation evidence (test-fit, coverage-balance, implementability, wildcard)
+ 
+ When starting from scratch, initialize each file with provenance frontmatter (see "Provenance Frontmatter" above), then a short summary section plus explicit `Assumptions` and `Open Questions` headings. This makes later iterations and handoffs easier.
+ 
+--- a/antithesis-research/references/sut-analysis.md
++++ b/antithesis-research/references/sut-analysis.md
+@@ -13,11 +13,11 @@
+ 
+ ## Research External Sources
+ 
+-Read the user-named external references gathered during scoping (see `SKILL.md` "Prerequisites and Scoping"). They are typically:
++Read any external references the user named, plus the docs in the repository. They are typically:
+ 
+ - **Architecture docs:** Reveal the intended design and the guarantees the system claims to make.
+-- **Open bugs (especially in target components):** Reported weaknesses. A bug report is one person's guess about a suspected defect and is often wrong about the cause — validate that each is a real system defect before building on it (see `references/validating-claims.md`). Once confirmed, Antithesis may find deeper variants.
+-- **Recently closed bugs (regression targets):** A fix that handles one case may miss related edge cases. These are high-value Antithesis targets. Confirm the real mechanism from the fix and discussion first — some issues close as "not a bug."
++- **Open bugs (especially in target components):** Reported weaknesses. A bug report is one person's guess about a suspected defect and is often wrong about the cause — validate that each is a real system defect before building on it (see `references/validating-claims.md`). Once confirmed, generated tests may find deeper variants.
++- **Recently closed bugs (regression targets):** A fix that handles one case may miss related edge cases. These are high-value targets. Confirm the real mechanism from the fix and discussion first — some issues close as "not a bug."
+ - **RFCs and design docs:** Reveal what developers know is hard. Sections labeled "future work" or "known limitations" are gold.
+ - **Production incident reports:** Show what actually breaks in practice, not just what might break in theory.
+ 
+@@ -33,7 +33,7 @@
+ - "Automatic failover completes within Y seconds"
+ - "No data loss under semi-synchronous replication"
+ 
+-These claimed properties become properties for Antithesis to verify. A claimed guarantee is a claim to test, not a verified fact — don't state in the analysis that the guarantee holds; state that the system claims it and the property checks it. See `references/validating-claims.md`.
++These claimed properties become properties to test. A claimed guarantee is a claim to test, not a verified fact — don't state in the analysis that the guarantee holds; state that the system claims it and the property checks it. See `references/validating-claims.md`.
+ 
+ ## Identify Attack Surfaces
+ 
+@@ -47,9 +47,9 @@
+ - **Runtime configuration changes under load:** What happens when you change a config value while the system is actively serving traffic?
+ - **Health reporting accuracy:** The system says "healthy" but can't actually serve requests. Clients trust the health check and send traffic anyway.
+ 
+-## Antithesis's Superpower Is Timing
++## Timing and Order
+ 
+-Focus on bugs that depend on "what if X happens at exactly the wrong moment during Y." Antithesis automatically explores execution interleavings. The most valuable properties are those that only fail under specific timing conditions:
++Look for bugs that depend on "what if X happens at exactly the wrong moment during Y." Generated operation sequences reach orderings that hand-written tests miss, provided the test controls when each step happens (see `references/faults.md`):
+ 
+ - A write arriving during a leader election
+ - A config reload happening mid-request
+--- a/antithesis-research/references/sut-discovery.md
++++ b/antithesis-research/references/sut-discovery.md
+@@ -14,7 +14,6 @@
+ ## Prerequisites
+ 
+ - The repo or codebase location is known
+-- The user has answered the scope question (see `SKILL.md` "Prerequisites and Scoping")
+ - Any user-named external references are available
+ 
+ ## Attention Focuses
+@@ -47,7 +46,7 @@
+ Explicitly claimed invariants the system promises will never be violated. Look for:
+ statements in docs, comments, or design docs like "acknowledged writes survive
+ failover," "exactly one leader per partition," "no duplicate processing," "data is
+-never corrupted." These become safety properties for Antithesis to test — a
++never corrupted." These become safety properties to test — a
+ claimed guarantee is a claim to test, not a verified fact (see
+ `references/validating-claims.md`).
+ 
+@@ -56,7 +55,7 @@
+ Progress properties the system promises will eventually hold. Look for: statements
+ like "failover completes within X seconds," "queued work is eventually processed,"
+ "clients eventually get a consistent view," "the system recovers automatically."
+-These become liveness properties for Antithesis to test — a claimed guarantee is a
++These become liveness properties to test — a claimed guarantee is a
+ claim to test, not a verified fact (see `references/validating-claims.md`).
+ 
+ ### 6. Bug History and Density
+@@ -75,8 +74,8 @@
+ What kinds of tests exist and what do they actually exercise. Look for: unit tests,
+ integration tests, end-to-end tests, chaos/fault injection tests, load tests. For
+ each category: what scenarios do they cover, what do they mock or stub out, what
+-failure modes do they explicitly not test. The goal is understanding where Antithesis
+-adds value rather than duplicating existing coverage.
++failure modes do they explicitly not test. The goal is understanding where generated
++tests add value rather than duplicating existing coverage.
+ 
+ ### 8. Failure and Degradation Modes
+ 
+@@ -108,7 +107,7 @@
+ shouldn't happen," catch blocks that log and swallow, hardcoded timeouts with no
+ rationale, code that assumes a service is always reachable, assumptions about clock
+ synchronization, assumptions about message ordering. These are often the most
+-productive Antithesis targets because they represent conditions the developers never
++productive targets because they represent conditions the developers never
+ tested.
+ 
+ ### 12. Wildcard
+@@ -159,7 +158,7 @@
+ - The general SUT analysis methodology from `references/sut-analysis.md`
+ - One attention focus (its full description and "look for" guidance from above)
+ - Access to the codebase, documentation, and issue tracker
+-- The list of user-named external references with their `why` notes (from the scope question), so the agent can consult them as part of its analysis — treat each as a lead to validate, not a fact (see `references/validating-claims.md`)
++- The list of user-named external references with their `why` notes, so the agent can consult them as part of its analysis — treat each as a lead to validate, not a fact (see `references/validating-claims.md`)
+ - These instructions:
+ 
+ > Examine the system through the lens of your assigned attention focus, using the
+@@ -178,7 +177,7 @@
+   the detailed "Look for:" lists — the wildcard should know what territory is
+   covered, not how the others search it.
+ - Access to the codebase, documentation, and issue tracker
+-- The list of user-named external references with their `why` notes (from the scope question), so the agent can consult them as part of its analysis — treat each as a lead to validate, not a fact (see `references/validating-claims.md`)
++- The list of user-named external references with their `why` notes, so the agent can consult them as part of its analysis — treat each as a lead to validate, not a fact (see `references/validating-claims.md`)
+ 
+ ### Agent Output Format
+ 
+--- a/antithesis-research/references/validating-claims.md
++++ b/antithesis-research/references/validating-claims.md
+@@ -15,7 +15,7 @@
+ 
+ **Claimed guarantees** — the system's own docs, design notes, and code comments
+ asserting intended behavior ("acknowledged writes survive failover"). Turn
+-these into properties and let Antithesis test them; that is what properties are
++these into properties and test them; that is what properties are
+ for. The one discipline: do not write that the guarantee *holds*. Write that
+ the system claims it and the property verifies it. A claimed guarantee is a
+ claim to test, not a verified fact — docs drift and lie.
