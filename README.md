@@ -5,7 +5,7 @@
 - [patches/](patches/) contains changes to upstream skills, grouped by flake input.
 - [evals/](evals/) contains evaluations of the installed skills.
 
-`nix-config` installs the skill bundle and Pi prompt from its pinned revision of this repository. To try the prompt from this checkout without switching, run `pi --prompt-template ./prompts/property-test-audit.md`.
+[home-module.nix](home-module.nix) is a Home Manager module that installs the skills, the Comment Sicko agent, every prompt in `prompts/` and Bombadil for Claude Code and Pi. `nix-config` imports it as `homeModules.default` from its pinned revision of this repository, so adding or renaming a skill or prompt needs only a lock update there. To try the prompt from this checkout without switching, run `pi --prompt-template ./prompts/property-test-audit.md`.
 
 `nix build .#default` builds the skill directories. The default tracing skills are `otel-instrumentation`, `production-investigation` and `otel-genai-instrumentation`. To load just these three in Pi for one session:
 

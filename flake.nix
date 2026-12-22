@@ -86,6 +86,8 @@
     {
       lib.names = lib.attrNames (skills inputs);
 
+      homeModules.default = import ./home-module.nix self;
+
       packages = eachSystem (
         pkgs:
         let
