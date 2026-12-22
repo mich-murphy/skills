@@ -13,6 +13,7 @@ Read these before you design an eval. The rules below come from them.
 - Preregister the variants, tasks, graders, trials per cell, exclusion rule, and decision rule, including any accepted-loss margin. Freeze them before the first run.
 - Pair each variant with an unmodified control arm on the same task and model cells, and change one variable. For a change with several parts, ablate one part at a time so dead parts don't ride along. In an ablation the text carries the burden of proof: drop what shows no measured benefit.
 - Pilot the control once to rule out ceiling and floor effects.
+- Never call Exa or Parallel in an eval.
 
 ## Blinding and isolation
 
