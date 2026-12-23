@@ -1,0 +1,16 @@
+- Reword the instruction.
+- Stop Codex from invoking the skill by itself.
+
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -4,4 +4,4 @@
+ disable-model-invocation: true
+ ---
+ 
+-Restate your last message. Stop using jargon and speak coherently. State it more simply and concisely, like one human talking to another.
++Restate your last message without jargon. Make it short, simple, and clear, as one person talking to another.
+--- /dev/null
++++ b/agents/openai.yaml
+@@ -0,0 +1,2 @@
++policy:
++  allow_implicit_invocation: false
