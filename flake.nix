@@ -43,31 +43,34 @@
           "x86_64-linux"
         ] (system: f nixpkgs.legacyPackages.${system});
 
-      fromLocal = dir: lib.mapAttrs (name: _: { src = dir + "/${name}"; }) (builtins.readDir dir);
-      fromUpstream =
+      patches = builtins.readDir ./patches;
+      fromDir =
         dir:
         lib.mapAttrs (
           name: _:
           let
-            files = builtins.readDir (dir + "/${name}");
+            path = dir + "/${name}";
+            files = builtins.readDir path;
           in
-          assert lib.assertMsg (
-            removeAttrs files [
-              "source.nix"
-              "changes.patch"
-            ] == { }
-          ) "upstream/${name} may contain only source.nix and changes.patch";
-          import (dir + "/${name}/source.nix") inputs
-          // lib.optionalAttrs (files ? "changes.patch") { patch = dir + "/${name}/changes.patch"; }
+          if files ? "source.nix" then
+            assert lib.assertMsg (lib.attrNames files == [ "source.nix" ])
+              "${name} comes from upstream, so its directory may contain only source.nix. Put edits in patches/${name}.patch.";
+            import (path + "/source.nix") inputs
+            // lib.optionalAttrs (patches ? "${name}.patch") { patch = ./patches + "/${name}.patch"; }
+          else
+            { src = path; }
         ) (builtins.readDir dir);
 
-      skills = lib.attrsets.unionOfDisjoint (fromLocal ./skills/local) (fromUpstream ./skills/upstream);
-      upstreamAgents = fromUpstream ./agents/upstream;
+      skills = fromDir ./skills;
+      upstreamAgents = fromDir ./agents;
+      unusedPatches = lib.subtractLists (map (name: "${name}.patch") (
+        lib.attrNames (lib.filterAttrs (_: item: item ? patch) (skills // upstreamAgents))
+      )) (lib.attrNames patches);
 
       applyPatch =
         name: item: dir:
         lib.optionalString (item ? patch) ''
-          echo "Applying upstream/${name}/changes.patch"
+          echo "Applying patches/${name}.patch"
           patch -d ${dir} -p1 --fuzz=0 --forward --no-backup-if-mismatch < ${item.patch}
         '';
     in
@@ -81,6 +84,9 @@
         let
           package =
             name: selected:
+            assert lib.assertMsg (
+              unusedPatches == [ ]
+            ) "No upstream skill or agent matches these files in patches/: ${toString unusedPatches}";
             pkgs.runCommand name { } ''
               mkdir $out
               ${lib.concatMapAttrsStringSep "\n" (
@@ -88,6 +94,7 @@
                 ''
                   cp -r ${skill.src} $out/${name}
                   chmod -R u+w $out/${name}
+                  rm -f $out/${name}/pstack.sha256
                   test -f $out/${name}/SKILL.md
                 ''
                 + applyPatch name skill "$out/${name}"
@@ -130,14 +137,8 @@
           inherit agents genai;
           evidence-sources = pkgs.runCommand "evidence-sources" { } ''
             cd ${inputs.pstack}/pstack/skills
-            if ! sha256sum --check --quiet ${pkgs.writeText "evidence-sources.sha256" ''
-              d353973547bf8ad8977eca645f4cd4feaed0d32f4b43d1448f906b0a76c4d694  create-verification-skill/SKILL.md
-              3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25  principle-prove-it-works/SKILL.md
-              e6a3f00991f4949cf18a0b5c77dd3126ca4402b8553f88c9c7905e577512676e  principle-explain-the-number/SKILL.md
-              5efd79495e3eebf3b53814861330fe812458212958f8f009492e866c329161f6  benchmark-checklist/SKILL.md
-              196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f  poteto-mode/playbooks/eval.md
-            ''}; then
-              echo "skills/local/evidence/ was cut from these pstack files, and they changed upstream. Port what applies into skills/local/evidence/, then update the hashes in flake.nix."
+            if ! sha256sum --check --quiet ${./skills/evidence/pstack.sha256}; then
+              echo "skills/evidence/ was cut from these pstack files, and they changed upstream. Port what applies, then update skills/evidence/pstack.sha256."
               exit 1
             fi
             touch $out
@@ -145,7 +146,7 @@
           portable-tracing = pkgs.runCommand "portable-tracing" { } ''
             cd ${default}
             if grep -rniE --include='*.md' 'honeycomb|bubbleup|refinery|claude_plugin_root|mcp__|start-collector\.sh|run_query|get_trace\(' otel-instrumentation production-investigation otel-genai-instrumentation; then
-              echo "Tracing guidance must work without the vendor plugin. Check changes.patch in skills/upstream/ for these three skills."
+              echo "Tracing guidance must work without the vendor plugin. Check patches/ for these three skills."
               exit 1
             fi
             diff -r otel-genai-instrumentation ${genai}/otel-genai-instrumentation
@@ -157,14 +158,14 @@
           local-testing = pkgs.runCommand "local-testing" { } ''
             cd ${default}
             if grep -rnE --include='*.md' 'snouty|antithesis\.com|/antithesis [a-z]|Antithesis (SDK|assertion)|ANTITHESIS_|/opt/antithesis|scope question' antithesis-research; then
-              echo "Property research must plan local tests only. Check skills/upstream/antithesis-research/changes.patch."
+              echo "Property research must plan local tests only. Check patches/antithesis-research.patch."
               exit 1
             fi
             touch $out
           '';
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
             if grep -n -E 'poteto|pstack|principle-|\.cursor/|/why|/architect|/arena' ${default}/{correct,no-comments,no-prose}/SKILL.md ${agents}/comment-sicko.md; then
-              echo "These pstack references don't resolve here. Edit changes.patch in skills/upstream/ or agents/upstream/ to point them at this repository's skills."
+              echo "These pstack references don't resolve here. Edit patches/<name>.patch to point them at this repository's skills."
               exit 1
             fi
             touch $out
