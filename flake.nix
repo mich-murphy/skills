@@ -194,7 +194,7 @@
             touch $out
           '';
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
-            if grep -n -E 'poteto|pstack|principle-|\.cursor/' ${default}/correct/SKILL.md ${default}/no-prose/SKILL.md; then
+            if grep -n -E 'poteto|pstack|principle-|\.cursor/|/why|/architect|/arena' ${default}/{correct,no-comments,no-prose}/SKILL.md ${agents}/comment-sicko.md; then
               echo "These pstack references don't resolve here. Add a patch to patches/pstack/ that points them at this repository's skills."
               exit 1
             fi
