@@ -43,86 +43,46 @@
           "x86_64-linux"
         ] (system: f nixpkgs.legacyPackages.${system});
 
-      fromInput = input: dir: license: {
-        src = "${input}/${dir}";
-        license = "${input}/${license}";
-      };
+      upstream = import ./upstream.nix;
+      fromUpstream =
+        kind:
+        lib.concatMapAttrs (
+          input: source:
+          lib.mapAttrs (_: path: {
+            src = "${inputs.${input}}/${path}";
+            license = "${inputs.${input}}/${source.license}";
+          }) (source.${kind} or { })
+        ) upstream;
 
-      skillInputs = removeAttrs inputs [
-        "self"
-        "nixpkgs"
-      ];
-      patchDirs = builtins.readDir ./patches;
+      localSkills = lib.mapAttrs (name: _: { src = ./skills + "/${name}"; }) (builtins.readDir ./skills);
+      upstreamSkills = fromUpstream "skills";
+      upstreamAgents = fromUpstream "agents";
+      skills = localSkills // upstreamSkills;
 
-      skills = sources: {
-        bro.src = ./skills/bro;
-        coordinator.src = ./skills/coordinator;
-        evidence.src = ./skills/evidence;
-        correct = fromInput sources.pstack "pstack/skills/correct" "pstack/LICENSE";
-        no-comments = fromInput sources.pstack "pstack/skills/no-comments" "pstack/LICENSE";
-        no-prose = fromInput sources.pstack "pstack/skills/no-prose" "pstack/LICENSE";
-        otel-instrumentation =
-          fromInput sources.honeycomb-skills "honeycomb/skills/otel-instrumentation"
-            "LICENSE";
-        otel-genai-instrumentation =
-          fromInput sources.honeycomb-skills "honeycomb/skills/otel-genai-instrumentation"
-            "LICENSE";
-        production-investigation =
-          fromInput sources.honeycomb-skills "honeycomb/skills/production-investigation"
-            "LICENSE";
-        hegel = fromInput sources.hegel-skill "skills/hegel" "LICENSE";
-        hegel-review = fromInput sources.hegel-skill "skills/hegel-review" "LICENSE";
-        antithesis = fromInput sources.antithesis-plugin "plugins/antithesis/skills/antithesis" "LICENSE";
-        antithesis-research = fromInput sources.antithesis-skills "antithesis-research" "LICENSE";
-        fuzzing-with-bombadil = fromInput sources.bombadil ".agents/skills/fuzzing-with-bombadil" "LICENCE";
-        investigating-bombadil-failures =
-          fromInput sources.bombadil ".agents/skills/investigating-bombadil-failures"
-            "LICENCE";
-        writing-bombadil-specifications =
-          fromInput sources.bombadil ".agents/skills/writing-bombadil-specifications"
-            "LICENCE";
-      };
+      patches = lib.attrNames (builtins.readDir ./patches);
+      unusedPatches = lib.subtractLists (map (name: "${name}.patch") (
+        lib.attrNames (upstreamSkills // upstreamAgents)
+      )) patches;
+      applyPatch =
+        name: dir:
+        lib.optionalString (lib.elem "${name}.patch" patches) ''
+          echo "Applying patches/${name}.patch"
+          patch -d ${dir} -p1 --fuzz=0 --forward --no-backup-if-mismatch < ${./patches + "/${name}.patch"}
+        '';
     in
     {
-      lib.names = lib.attrNames (skills inputs);
+      lib.names = lib.attrNames skills;
 
       homeModules.default = import ./home-module.nix self;
 
       packages = eachSystem (
         pkgs:
         let
-          sources =
-            assert lib.assertMsg (lib.all (name: builtins.hasAttr name skillInputs) (
-              lib.attrNames patchDirs
-            )) "Unknown input under patches/; use the flake input name.";
-            lib.mapAttrs (
-              name: src:
-              let
-                dir = ./patches + "/${name}";
-                files = if patchDirs ? ${name} then builtins.readDir dir else { };
-                patches = lib.mapAttrsToList (
-                  file: type:
-                  assert lib.assertMsg (
-                    type == "regular" && lib.hasSuffix ".patch" file
-                  ) "Expected a regular .patch file: patches/${name}/${file}";
-                  dir + "/${file}"
-                ) files;
-              in
-              if patches == [ ] then
-                src
-              else
-                pkgs.applyPatches {
-                  name = "${name}-patched";
-                  inherit src patches;
-                  patchFlags = [
-                    "-p1"
-                    "--fuzz=0"
-                    "--forward"
-                  ];
-                }
-            ) skillInputs;
           package =
             name: selected:
+            assert lib.assertMsg (
+              unusedPatches == [ ]
+            ) "No upstream skill or agent in upstream.nix for: ${toString unusedPatches}";
             pkgs.runCommand name { } ''
               mkdir $out
               ${lib.concatMapAttrsStringSep "\n" (
@@ -132,6 +92,7 @@
                   chmod -R u+w $out/${name}
                   test -f $out/${name}/SKILL.md
                 ''
+                + applyPatch name "$out/${name}"
                 + lib.optionalString (skill ? license) ''
                   cp ${skill.license} $out/${name}/LICENSE
                 ''
@@ -139,13 +100,23 @@
             '';
         in
         {
-          default = package "skills" (skills sources);
+          default = package "skills" skills;
           genai = package "otel-genai-instrumentation" {
-            inherit (skills sources) otel-genai-instrumentation;
+            inherit (skills) otel-genai-instrumentation;
           };
           agents = pkgs.runCommand "agents" { } ''
             mkdir $out
-            cp ${sources.pstack}/pstack/agents/comment-sicko.md ${sources.pstack}/pstack/LICENSE $out/
+            ${lib.concatMapAttrsStringSep "\n" (
+              name: agent:
+              ''
+                cp ${agent.src} $out/${name}.md
+                chmod u+w $out/${name}.md
+              ''
+              + applyPatch name "$out"
+              + ''
+                cp ${agent.license} $out/LICENSE
+              ''
+            ) upstreamAgents}
           '';
           bombadil = bombadil.packages.${pkgs.stdenv.hostPlatform.system}.default;
         }
@@ -159,6 +130,22 @@
         {
           skills = default;
           inherit agents genai;
+          readme-lists-everything = pkgs.runCommand "readme-lists-everything" { } ''
+            for entry in ${
+              lib.escapeShellArgs (
+                map (name: "](skills/${name}/SKILL.md)") (lib.attrNames localSkills)
+                ++ map (name: "`${name}`") (lib.attrNames (upstreamSkills // upstreamAgents))
+                ++ map (file: "](patches/${file})") patches
+                ++ map (file: "](prompts/${file})") (lib.attrNames (builtins.readDir ./prompts))
+              )
+            }; do
+              if ! grep -qF -- "$entry" ${./README.md}; then
+                echo "README.md does not list $entry. Add it to the matching table."
+                exit 1
+              fi
+            done
+            touch $out
+          '';
           evidence-sources = pkgs.runCommand "evidence-sources" { } ''
             cd ${inputs.pstack}/pstack/skills
             if ! sha256sum --check --quiet ${pkgs.writeText "evidence-sources.sha256" ''
@@ -176,7 +163,7 @@
           portable-tracing = pkgs.runCommand "portable-tracing" { } ''
             cd ${default}
             if grep -rniE --include='*.md' 'honeycomb|bubbleup|refinery|claude_plugin_root|mcp__|start-collector\.sh|run_query|get_trace\(' otel-instrumentation production-investigation otel-genai-instrumentation; then
-              echo "Tracing guidance must work without the vendor plugin. Check patches/honeycomb-skills/."
+              echo "Tracing guidance must work without the vendor plugin. Check the patches for these three skills."
               exit 1
             fi
             diff -r otel-genai-instrumentation ${genai}/otel-genai-instrumentation
@@ -188,14 +175,14 @@
           local-testing = pkgs.runCommand "local-testing" { } ''
             cd ${default}
             if grep -rnE --include='*.md' 'snouty|antithesis\.com|/antithesis [a-z]|Antithesis (SDK|assertion)|ANTITHESIS_|/opt/antithesis|scope question' antithesis-research; then
-              echo "Property research must plan local tests only. Check patches/antithesis-skills/."
+              echo "Property research must plan local tests only. Check patches/antithesis-research.patch."
               exit 1
             fi
             touch $out
           '';
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
             if grep -n -E 'poteto|pstack|principle-|\.cursor/|/why|/architect|/arena' ${default}/{correct,no-comments,no-prose}/SKILL.md ${agents}/comment-sicko.md; then
-              echo "These pstack references don't resolve here. Add a patch to patches/pstack/ that points them at this repository's skills."
+              echo "These pstack references don't resolve here. Edit patches/<name>.patch to point them at this repository's skills."
               exit 1
             fi
             touch $out

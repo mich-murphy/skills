@@ -1,25 +1,54 @@
 # Coding-agent skills and prompts
 
-- [skills/](skills/) contains locally authored skills. Each has a `SKILL.md` and any supporting files.
-- [prompts/](prompts/) contains Pi prompt templates. Type `/property-test-audit` or `/property-test-audit <scope>` to expand the [audit request](prompts/property-test-audit.md). It uses existing skills and does not run automatically.
-- [patches/](patches/) contains changes to upstream skills, grouped by flake input.
-- [evals/](evals/) contains evaluations of the installed skills.
+Everything installed for Claude Code and Pi is listed here. A linked patch is the complete difference between the upstream version and the installed one.
 
-[home-module.nix](home-module.nix) is a Home Manager module that installs the skills, the Comment Sicko agent, every prompt in `prompts/` and Bombadil for Claude Code and Pi. `nix-config` imports it as `homeModules.default` from its pinned revision of this repository, so adding or renaming a skill or prompt needs only a lock update there. To try the prompt from this checkout without switching, run `pi --prompt-template ./prompts/property-test-audit.md`.
+## My skills
 
-`nix build .#default` builds the skill directories. The default tracing skills are `otel-instrumentation`, `production-investigation` and `otel-genai-instrumentation`. To load just these three in Pi for one session:
+| Skill | Purpose |
+| --- | --- |
+| [bro](skills/bro/SKILL.md) | Restate the last message in plain language |
+| [coordinator](skills/coordinator/SKILL.md) | Coordinate work delegated to subagents |
+| [evidence](skills/evidence/SKILL.md) | Hold claims, benchmarks and evals to an empirical standard |
 
-```sh
-skills=$(nix build --no-link --print-out-paths .#default)
-pi --no-skills --skill "$skills/otel-instrumentation" --skill "$skills/production-investigation" --skill "$skills/otel-genai-instrumentation"
-```
+## Upstream skills
 
-The standalone `.#genai` output remains available for existing callers. Load it only if you aren't already using the default bundle. GenAI content capture remains opt-in. See the [follow-up evaluation](evals/selection/followup.md).
+| Skill | Upstream | Patch |
+| --- | --- | --- |
+| `antithesis` | [antithesishq/antithesis-plugin](https://github.com/antithesishq/antithesis-plugin/tree/HEAD/plugins/antithesis/skills/antithesis) | [Load only on request](patches/antithesis.patch) |
+| `antithesis-research` | [antithesishq/antithesis-skills](https://github.com/antithesishq/antithesis-skills/tree/HEAD/antithesis-research) | [Plan local tests only](patches/antithesis-research.patch) |
+| `correct` | [cursor/plugins](https://github.com/cursor/plugins/tree/HEAD/pstack/skills/correct) | [Drop the introduction](patches/correct.patch) |
+| `no-comments` | [cursor/plugins](https://github.com/cursor/plugins/tree/HEAD/pstack/skills/no-comments) | [Drop the introduction and missing skills](patches/no-comments.patch) |
+| `no-prose` | [cursor/plugins](https://github.com/cursor/plugins/tree/HEAD/pstack/skills/no-prose) | [Drop the introduction, link local skills](patches/no-prose.patch) |
+| `otel-genai-instrumentation` | [honeycombio/agent-skills](https://github.com/honeycombio/agent-skills/tree/HEAD/honeycomb/skills/otel-genai-instrumentation) | [Work without Honeycomb](patches/otel-genai-instrumentation.patch) |
+| `otel-instrumentation` | [honeycombio/agent-skills](https://github.com/honeycombio/agent-skills/tree/HEAD/honeycomb/skills/otel-instrumentation) | [Work without Honeycomb](patches/otel-instrumentation.patch) |
+| `production-investigation` | [honeycombio/agent-skills](https://github.com/honeycombio/agent-skills/tree/HEAD/honeycomb/skills/production-investigation) | [Work without Honeycomb](patches/production-investigation.patch) |
+| `hegel` | [hegeldev/hegel-skill](https://github.com/hegeldev/hegel-skill/tree/HEAD/skills/hegel) | None |
+| `hegel-review` | [hegeldev/hegel-skill](https://github.com/hegeldev/hegel-skill/tree/HEAD/skills/hegel-review) | None |
+| `fuzzing-with-bombadil` | [antithesishq/bombadil](https://github.com/antithesishq/bombadil/tree/HEAD/.agents/skills/fuzzing-with-bombadil) | None |
+| `investigating-bombadil-failures` | [antithesishq/bombadil](https://github.com/antithesishq/bombadil/tree/HEAD/.agents/skills/investigating-bombadil-failures) | None |
+| `writing-bombadil-specifications` | [antithesishq/bombadil](https://github.com/antithesishq/bombadil/tree/HEAD/.agents/skills/writing-bombadil-specifications) | None |
 
-## Updating upstream skills
+## Upstream agents
 
-Each imported skill uses the input pinned in `flake.lock`. Keep edits as small unified diffs rooted at that input, not at the installed skill directory. Put them in `patches/<flake-input>/*.patch` and `git add` them so Nix sees them. Files apply in lexical order; name dependent patches accordingly. No patches means the source is used directly. Repository-owned skills remain local.
+| Agent | Upstream | Patch |
+| --- | --- | --- |
+| `comment-sicko` | [cursor/plugins](https://github.com/cursor/plugins/blob/HEAD/pstack/agents/comment-sicko.md) | [Drop a missing skill](patches/comment-sicko.patch) |
 
-For example, run `nix flake update honeycomb-skills`, inspect the new upstream revision and patch intent, then `nix flake check`. The shared builder uses `-p1 --fuzz=0 --forward`: strip `a/` or `b/`, require all supplied context, and fail when GNU patch detects a reverse or already-applied change. On failure, review the upstream change and remove or rebase the affected patch. Don't increase fuzz. Matching text can still move, and a clean apply does not establish that the advice remains correct. Review the result and rerun the relevant [evaluations](evals/README.md).
+## Prompts
 
-GNU patch: [context matching](https://www.gnu.org/software/diffutils/manual/html_node/Inexact.html) and [reversed patches](https://www.gnu.org/software/diffutils/manual/html_node/Reversed-Patches.html).
+| Prompt | Purpose |
+| --- | --- |
+| [/property-test-audit](prompts/property-test-audit.md) | Build a property catalog and local tests, and report faults without fixing them |
+
+## How it fits together
+
+- [upstream.nix](upstream.nix) maps each upstream skill and agent to its path in a flake input. `flake.lock` pins the revisions.
+- `patches/<name>.patch` applies to the upstream skill or agent of that name. Paths inside it are relative to the skill's directory.
+- [home-module.nix](home-module.nix) installs everything above, plus Bombadil. `nix-config` imports it as `homeModules.default`, so a change here needs only a lock update there.
+- `evals/` is ignored by Git. Keep experiments there.
+
+`nix build .#default` builds the installed skills. `nix flake check` fails if a patch no longer applies, or if this README misses a skill, agent, patch or prompt.
+
+## Updating an upstream
+
+Run `nix flake update <input>`, then `nix flake check`. Patches apply without fuzz, so a change to the patched text fails the build. When that happens, review the upstream change and rebase or remove the patch. A clean apply doesn't prove that the advice is still right, so read the upstream diff too.

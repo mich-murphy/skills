@@ -1,0 +1,12 @@
+Load the skill only when the user names Antithesis or snouty.
+
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: antithesis
+-description: "Antithesis finds races, flaky failures and failures under crashes and partitions by running a system in a deterministic simulation. Use for any task involving Antithesis or snouty. Load it before you start, unasked, for an open-ended request to find bugs in or harden a stateful or distributed system, even with no workload yet. For any testing or verification task, such as writing tests, checking a change, debugging a flaky test or planning a release, first look for an `antithesis/` directory or Antithesis SDK assertions; if there is one, load this skill before you start, unasked."
++description: Plan, run and debug tests on the hosted Antithesis platform. Use only when the user names Antithesis or snouty.
+ argument-hint: "[triage|debug|issues|workload|launch|properties] <prompt>"
+ ---
+ 
