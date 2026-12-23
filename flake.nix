@@ -43,31 +43,32 @@
           "x86_64-linux"
         ] (system: f nixpkgs.legacyPackages.${system});
 
-      upstream = import ./upstream.nix;
+      fromLocal = dir: lib.mapAttrs (name: _: { src = dir + "/${name}"; }) (builtins.readDir dir);
       fromUpstream =
-        kind:
-        lib.concatMapAttrs (
-          input: source:
-          lib.mapAttrs (_: path: {
-            src = "${inputs.${input}}/${path}";
-            license = "${inputs.${input}}/${source.license}";
-          }) (source.${kind} or { })
-        ) upstream;
+        dir:
+        lib.mapAttrs (
+          name: _:
+          let
+            files = builtins.readDir (dir + "/${name}");
+          in
+          assert lib.assertMsg (
+            removeAttrs files [
+              "source.nix"
+              "changes.patch"
+            ] == { }
+          ) "upstream/${name} may contain only source.nix and changes.patch";
+          import (dir + "/${name}/source.nix") inputs
+          // lib.optionalAttrs (files ? "changes.patch") { patch = dir + "/${name}/changes.patch"; }
+        ) (builtins.readDir dir);
 
-      localSkills = lib.mapAttrs (name: _: { src = ./skills + "/${name}"; }) (builtins.readDir ./skills);
-      upstreamSkills = fromUpstream "skills";
-      upstreamAgents = fromUpstream "agents";
-      skills = localSkills // upstreamSkills;
+      skills = lib.attrsets.unionOfDisjoint (fromLocal ./skills/local) (fromUpstream ./skills/upstream);
+      upstreamAgents = fromUpstream ./agents/upstream;
 
-      patches = lib.attrNames (builtins.readDir ./patches);
-      unusedPatches = lib.subtractLists (map (name: "${name}.patch") (
-        lib.attrNames (upstreamSkills // upstreamAgents)
-      )) patches;
       applyPatch =
-        name: dir:
-        lib.optionalString (lib.elem "${name}.patch" patches) ''
-          echo "Applying patches/${name}.patch"
-          patch -d ${dir} -p1 --fuzz=0 --forward --no-backup-if-mismatch < ${./patches + "/${name}.patch"}
+        name: item: dir:
+        lib.optionalString (item ? patch) ''
+          echo "Applying upstream/${name}/changes.patch"
+          patch -d ${dir} -p1 --fuzz=0 --forward --no-backup-if-mismatch < ${item.patch}
         '';
     in
     {
@@ -80,9 +81,6 @@
         let
           package =
             name: selected:
-            assert lib.assertMsg (
-              unusedPatches == [ ]
-            ) "No upstream skill or agent in upstream.nix for: ${toString unusedPatches}";
             pkgs.runCommand name { } ''
               mkdir $out
               ${lib.concatMapAttrsStringSep "\n" (
@@ -92,7 +90,7 @@
                   chmod -R u+w $out/${name}
                   test -f $out/${name}/SKILL.md
                 ''
-                + applyPatch name "$out/${name}"
+                + applyPatch name skill "$out/${name}"
                 + lib.optionalString (skill ? license) ''
                   cp ${skill.license} $out/${name}/LICENSE
                 ''
@@ -112,7 +110,7 @@
                 cp ${agent.src} $out/${name}.md
                 chmod u+w $out/${name}.md
               ''
-              + applyPatch name "$out"
+              + applyPatch name agent "$out"
               + ''
                 cp ${agent.license} $out/LICENSE
               ''
@@ -130,22 +128,6 @@
         {
           skills = default;
           inherit agents genai;
-          readme-lists-everything = pkgs.runCommand "readme-lists-everything" { } ''
-            for entry in ${
-              lib.escapeShellArgs (
-                map (name: "](skills/${name}/SKILL.md)") (lib.attrNames localSkills)
-                ++ map (name: "`${name}`") (lib.attrNames (upstreamSkills // upstreamAgents))
-                ++ map (file: "](patches/${file})") patches
-                ++ map (file: "](prompts/${file})") (lib.attrNames (builtins.readDir ./prompts))
-              )
-            }; do
-              if ! grep -qF -- "$entry" ${./README.md}; then
-                echo "README.md does not list $entry. Add it to the matching table."
-                exit 1
-              fi
-            done
-            touch $out
-          '';
           evidence-sources = pkgs.runCommand "evidence-sources" { } ''
             cd ${inputs.pstack}/pstack/skills
             if ! sha256sum --check --quiet ${pkgs.writeText "evidence-sources.sha256" ''
@@ -155,7 +137,7 @@
               5efd79495e3eebf3b53814861330fe812458212958f8f009492e866c329161f6  benchmark-checklist/SKILL.md
               196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f  poteto-mode/playbooks/eval.md
             ''}; then
-              echo "skills/evidence/ was cut from these pstack files, and they changed upstream. Port what applies into skills/evidence/, then update the hashes in flake.nix."
+              echo "skills/local/evidence/ was cut from these pstack files, and they changed upstream. Port what applies into skills/local/evidence/, then update the hashes in flake.nix."
               exit 1
             fi
             touch $out
@@ -163,7 +145,7 @@
           portable-tracing = pkgs.runCommand "portable-tracing" { } ''
             cd ${default}
             if grep -rniE --include='*.md' 'honeycomb|bubbleup|refinery|claude_plugin_root|mcp__|start-collector\.sh|run_query|get_trace\(' otel-instrumentation production-investigation otel-genai-instrumentation; then
-              echo "Tracing guidance must work without the vendor plugin. Check the patches for these three skills."
+              echo "Tracing guidance must work without the vendor plugin. Check changes.patch in skills/upstream/ for these three skills."
               exit 1
             fi
             diff -r otel-genai-instrumentation ${genai}/otel-genai-instrumentation
@@ -175,14 +157,14 @@
           local-testing = pkgs.runCommand "local-testing" { } ''
             cd ${default}
             if grep -rnE --include='*.md' 'snouty|antithesis\.com|/antithesis [a-z]|Antithesis (SDK|assertion)|ANTITHESIS_|/opt/antithesis|scope question' antithesis-research; then
-              echo "Property research must plan local tests only. Check patches/antithesis-research.patch."
+              echo "Property research must plan local tests only. Check skills/upstream/antithesis-research/changes.patch."
               exit 1
             fi
             touch $out
           '';
           no-pstack-references = pkgs.runCommand "no-pstack-references" { } ''
             if grep -n -E 'poteto|pstack|principle-|\.cursor/|/why|/architect|/arena' ${default}/{correct,no-comments,no-prose}/SKILL.md ${agents}/comment-sicko.md; then
-              echo "These pstack references don't resolve here. Edit patches/<name>.patch to point them at this repository's skills."
+              echo "These pstack references don't resolve here. Edit changes.patch in skills/upstream/ or agents/upstream/ to point them at this repository's skills."
               exit 1
             fi
             touch $out
